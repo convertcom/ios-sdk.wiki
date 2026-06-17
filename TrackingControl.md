@@ -93,5 +93,5 @@ Disabling tracking (via Layer 1 or 3) stops events from being **enqueued**. It d
 ## Related pages
 
 - [Configuration Options](https://github.com/convertcom/ios-sdk/wiki/Configuration) — the `networkTracking` parameter on `ConvertConfiguration`
-- [App Privacy & Data Collection](https://github.com/convertcom/ios-sdk/wiki/DataSafety) — what data the SDK collects when tracking is on
-- [Objective-C / Completion-Handler Interop](https://github.com/convertcom/ios-sdk/wiki/JavaInterop) — callback overloads of the async toggle API
+- [App Privacy & Data Collection](https://github.com/convertcom/ios-sdk/wiki/AppPrivacy) — what data the SDK collects when tracking is on
+- [Objective-C / Completion-Handler Interop](https://github.com/convertcom/ios-sdk/wiki/ObjCInterop) — callback overloads of the async toggle API

@@ -31,8 +31,8 @@ This wiki mirrors the other Convert SDK wikis (JavaScript, Android, PHP), adapte
 | [Code Examples](CodeExamples) | Complete Swift (async/await + completion-handler) examples for every method |
 | [Offline Behavior](OfflineBehavior) | On-disk event queue, background `URLSession` delivery, network-aware flush |
 | [Tracking Control](TrackingControl) | Consent: static config flag, per-call override, and the runtime `setTrackingEnabled` toggle |
-| [App Privacy & Data Collection](DataSafety) | Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) + App Store privacy mapping |
-| [Objective-C Interop](JavaInterop) | Using the SDK from Objective-C / completion-handler call sites |
+| [App Privacy & Data Collection](AppPrivacy) | Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) + App Store privacy mapping |
+| [Objective-C Interop](ObjCInterop) | Using the SDK from Objective-C / completion-handler call sites |
 
 ## Core Concepts (Shared)
 

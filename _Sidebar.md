@@ -16,8 +16,8 @@
 - [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples)
 - [Offline Behavior](https://github.com/convertcom/ios-sdk/wiki/OfflineBehavior)
 - [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl)
-- [App Privacy & Data Collection](https://github.com/convertcom/ios-sdk/wiki/DataSafety)
-- [Objective-C Interop](https://github.com/convertcom/ios-sdk/wiki/JavaInterop)
+- [App Privacy & Data Collection](https://github.com/convertcom/ios-sdk/wiki/AppPrivacy)
+- [Objective-C Interop](https://github.com/convertcom/ios-sdk/wiki/ObjCInterop)
 
 **Core Concepts**
 

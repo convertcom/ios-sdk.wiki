@@ -6,7 +6,7 @@ This directory is the **published, public wiki** for the Convert iOS SDK. It con
 
 - **Shared docs** (lowercase-hyphenated filenames, e.g. `rule-evaluation.md`, `data-management.md`, `segments.md`, `bucketing-algorithm.md`, and everything listed under "Core Concepts (Shared)" / "How-To Guides (Shared)" in `AI_Index.md`) — these are the cross-SDK concept docs whose canonical source lives in a private backend repo (`public/js/tracking/full-stack-docs/`, with `concepts/` and `guides/` subdirs). The same files appear in the JavaScript, Android, and PHP SDK wikis. The conceptual prose is shared; the code samples here have been adapted to Swift/iOS. If the iOS wiki is later added to the backend doc-sync, the prose portions may be regenerated — keep the iOS code adaptations minimal and self-contained.
 
-- **iOS-specific docs** (CamelCase filenames, e.g. `Quickstart.md`, `Installation.md`, `Initialization.md`, `Configuration.md`, `ReturnTypes.md`, `CodeExamples.md`, `OfflineBehavior.md`, `TrackingControl.md`, `DataSafety.md`, `JavaInterop.md`, `Testing.md`) — these are iOS-only and are edited directly in this wiki.
+- **iOS-specific docs** (CamelCase filenames, e.g. `Quickstart.md`, `Installation.md`, `Initialization.md`, `Configuration.md`, `ReturnTypes.md`, `CodeExamples.md`, `OfflineBehavior.md`, `TrackingControl.md`, `AppPrivacy.md`, `ObjCInterop.md`, `Testing.md`) — these are iOS-only and are edited directly in this wiki.
 
 ## Decision Rule Before Editing Anything
 

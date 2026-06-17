@@ -2,7 +2,7 @@
 
 The Convert iOS SDK is Swift-first and async/await-native. Objective-C callers and UIKit-style completion-handler call sites are fully supported through two `extension` files that provide callback overloads of every async method. This page shows the callback forms; the Swift async forms are in [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples).
 
-There is no Java in iOS. This page replaces the Android Java-interop guide with the iOS equivalent.
+There is no Java on Apple platforms — the iOS equivalent of cross-language interop is Objective-C, covered below.
 
 ## Swift 6 and Sendable
 

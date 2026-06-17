@@ -69,7 +69,7 @@ Swift Package Manager and CocoaPods distribute source-compatible Swift packages.
 
 The SDK ships an Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) inside the `ConvertSDK` target's resources. When you include `ConvertSDK`, the privacy manifest is bundled automatically — you do not need to copy any entries into your own manifest for the SDK's declared API usage.
 
-See [Apple Privacy Manifest](https://github.com/convertcom/ios-sdk/wiki/DataSafety) for the full declared-use details.
+See [Apple Privacy Manifest](https://github.com/convertcom/ios-sdk/wiki/AppPrivacy) for the full declared-use details.
 
 ## No special permissions
 

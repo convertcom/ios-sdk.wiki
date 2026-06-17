@@ -61,7 +61,7 @@ The iOS SDK shares the same bucketing algorithm as the [JavaScript SDK](https://
 - [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples)
 - [Offline Behavior](https://github.com/convertcom/ios-sdk/wiki/OfflineBehavior)
 - [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl)
-- [Apple Privacy Manifest](https://github.com/convertcom/ios-sdk/wiki/DataSafety)
+- [Apple Privacy Manifest](https://github.com/convertcom/ios-sdk/wiki/AppPrivacy)
 
 ## Core Concepts
 
