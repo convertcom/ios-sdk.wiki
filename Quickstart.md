@@ -8,7 +8,7 @@ You need an SDK Key from your Convert dashboard and an Xcode project targeting i
 
 ### Swift Package Manager (preferred)
 
-In Xcode, choose **File ▸ Add Package Dependencies…**, enter the URL below, and add the **`ConvertSDK`** product to your app target:
+In Xcode, choose **File ▸ Add Package Dependencies…**, enter the URL below, and add the **`ConvertSwiftSDK`** product to your app target:
 
 ```
 https://github.com/convertcom/ios-sdk.git
@@ -23,7 +23,7 @@ dependencies: [
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
-        .product(name: "ConvertSDK", package: "ios-sdk")
+        .product(name: "ConvertSwiftSDK", package: "ios-sdk")
     ])
 ]
 ```
@@ -32,26 +32,26 @@ targets: [
 
 ```ruby
 # Podfile
-pod 'ConvertSDK', '~> 1.0'
+pod 'ConvertSwiftSDK', '~> 1.0'
 ```
 
-Then run `pod install` and open the generated `.xcworkspace`. `ConvertSDK` pulls `ConvertSDKCore` transitively — you only name `ConvertSDK`.
+Then run `pod install` and open the generated `.xcworkspace`. `ConvertSwiftSDK` pulls `ConvertSwiftSDKCore` transitively — you only name `ConvertSwiftSDK`.
 
 See [Installation](https://github.com/convertcom/ios-sdk/wiki/Installation) for toolchain requirements and the privacy manifest.
 
 ## 2. Initialize once at app startup
 
-`ConvertSDK` owns a background `URLSession`, an offline event queue, and a config-refresh scheduler, so create exactly one instance per process.
+`ConvertSwiftSDK` owns a background `URLSession`, an offline event queue, and a config-refresh scheduler, so create exactly one instance per process.
 
 ### SwiftUI
 
 ```swift
 import SwiftUI
-import ConvertSDK
+import ConvertSwiftSDK
 
 @main
 struct MyApp: App {
-    let sdk = ConvertSDK(configuration: ConvertConfiguration(
+    let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(
         sdkKey: "YOUR_SDK_KEY"  // from your Convert dashboard
     ))
 
@@ -71,17 +71,17 @@ struct MyApp: App {
 
 ```swift
 import UIKit
-import ConvertSDK
+import ConvertSwiftSDK
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
-    var sdk: ConvertSDK!
+    var sdk: ConvertSwiftSDK!
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        sdk = ConvertSDK(configuration: ConvertConfiguration(
+        sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(
             sdkKey: "YOUR_SDK_KEY",  // from your Convert dashboard
             logLevel: .info          // use .debug while integrating
         ))

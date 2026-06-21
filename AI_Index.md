@@ -14,7 +14,7 @@ This wiki mirrors the other Convert SDK wikis (JavaScript, Android, PHP), adapte
 | Page | When to read |
 |------|-------------|
 | [How Convert Works](how-convert-works) | High-level overview of the Convert platform and SDKs |
-| [Architecture Overview](architecture-overview) | System architecture, the two-target SPM split (`ConvertSDKCore` + `ConvertSDK`), data flow |
+| [Architecture Overview](architecture-overview) | System architecture, the two-target SPM split (`ConvertSwiftSDKCore` + `ConvertSwiftSDK`), data flow |
 | [Data Model Reference](data-model) | Entity relationships: Experience, Variation, Feature, Variable, Goal, Audience, Location |
 | [Quickstart Overview](quickstart-overview) | Cross-SDK quickstart concepts before the iOS-specific setup |
 | [Requirements & Constraints](fullstack-constraints) | SDK limitations, environment requirements, known constraints |
@@ -25,7 +25,7 @@ This wiki mirrors the other Convert SDK wikis (JavaScript, Android, PHP), adapte
 |------|-------------|
 | [Quickstart](Quickstart) | Step-by-step iOS setup and first experiment |
 | [Installation](Installation) | Swift Package Manager / CocoaPods, platform floors, the privacy manifest |
-| [Initialization](Initialization) | `ConvertSDK(configuration:)`, `ready()`, direct-data mode, event subscription |
+| [Initialization](Initialization) | `ConvertSwiftSDK(configuration:)`, `ready()`, direct-data mode, event subscription |
 | [Configuration Options](Configuration) | Every `ConvertConfiguration` parameter and its default |
 | [Return Types & Models](ReturnTypes) | Swift models (`Variation`, `Feature`), enums (`FeatureStatus`, `GoalDataKey`, `LogLevel`), feature-variable accessors |
 | [Code Examples](CodeExamples) | Complete Swift (async/await + completion-handler) examples for every method |
@@ -68,7 +68,7 @@ This wiki mirrors the other Convert SDK wikis (JavaScript, Android, PHP), adapte
 
 | Topic | Key difference from the JS / Android SDKs |
 |-------|---------------------------|
-| Initialization | `ConvertSDK(configuration: ConvertConfiguration(sdkKey:))` — a plain initializer, no builder; `try await ready()` (or a completion-handler overload) gates the first decision |
+| Initialization | `ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey:))` — a plain initializer, no builder; `try await ready()` (or a completion-handler overload) gates the first decision |
 | Async model | Swift `async/await` on a `Sendable` SDK; `actor`-isolated internals (no coroutines); completion-handler overloads for `ready` / `runExperiences` / `setTrackingEnabled` / `isTrackingEnabled` only |
 | HTTP | `URLSession` (config fetch + background-session event delivery) |
 | Visitor persistence | Auto-UUID in the **Keychain** (`…AfterFirstUnlockThisDeviceOnly`), never IDFA/IDFV; mirrored to `UserDefaults` |
@@ -81,13 +81,13 @@ This wiki mirrors the other Convert SDK wikis (JavaScript, Android, PHP), adapte
 ## Public API Surface (entry points)
 
 ```
-ConvertSDK(configuration: ConvertConfiguration)   // or ConvertSDK(configData: Data)
+ConvertSwiftSDK(configuration: ConvertConfiguration)   // or ConvertSwiftSDK(configData: Data)
   ConvertConfiguration: sdkKey / sdkKeySecret / environment / apiConfigEndpoint /
            apiTrackEndpoint / dataRefreshIntervalMs / eventsBatchSize /
            eventsReleaseIntervalMs / bucketingHashSeed / bucketingMaxTraffic /
            logLevel / networkTracking / networkCacheLevel /
            ruleKeysCaseSensitive / ruleNegation
-ConvertSDK
+ConvertSwiftSDK
   ├── try await ready()                            // + ready(completion:)
   ├── createContext() / createContext(visitorId:) / createContext(visitorId:attributes:)
   ├── on(_:callback:) async -> EventListenerToken / off(_:) async

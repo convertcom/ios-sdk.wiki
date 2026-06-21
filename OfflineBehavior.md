@@ -70,7 +70,7 @@ The durable queue has one documented failure mode: if the on-disk queue file is 
 
 - **No manual flush** — the SDK batches and flushes on its own timer (`eventsReleaseIntervalMs`).
 - **No manual config refresh** — the `ConfigRefreshScheduler` (started after the first config lands) handles re-fetching while the app is in the foreground.
-- **No background-task registration** — the SDK registers its lifecycle observer synchronously in `ConvertSDK.init`; the background `URLSession` is also wired at init time.
+- **No background-task registration** — the SDK registers its lifecycle observer synchronously in `ConvertSwiftSDK.init`; the background `URLSession` is also wired at init time.
 
 ## What is not persistent
 

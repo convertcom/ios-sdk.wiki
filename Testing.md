@@ -11,13 +11,13 @@ The SDK's own suites use **swift-testing** (`import Testing`, `@Suite`, `@Test`,
 The biggest source of test flakiness is the asynchronous config fetch. Avoid it entirely by constructing the SDK with a pre-loaded config payload (`init(configData:)`) — decisions are available as soon as `ready()` resolves and never depend on the network:
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 import Testing
 
 @Test func bucketsVisitorDeterministically() async throws {
     let configData = try Data(contentsOf: Bundle.module.url(
         forResource: "test-config", withExtension: "json")!)
-    let sdk = ConvertSDK(configData: configData)
+    let sdk = ConvertSwiftSDK(configData: configData)
     try await sdk.ready()
 
     let context = sdk.createContext(visitorId: "test-visitor")
@@ -31,14 +31,14 @@ With `init(configData:)`, the SDK validates the payload directly without a netwo
 For XCTest:
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 import XCTest
 
 class ConvertIntegrationTests: XCTestCase {
     func testBucketsVisitorDeterministically() async throws {
         let configData = try Data(contentsOf: Bundle.module.url(
             forResource: "test-config", withExtension: "json")!)
-        let sdk = ConvertSDK(configData: configData)
+        let sdk = ConvertSwiftSDK(configData: configData)
         try await sdk.ready()
 
         let context = sdk.createContext(visitorId: "test-visitor")
@@ -54,7 +54,7 @@ Disable outbound tracking so tests do not emit network events:
 
 ```swift
 let config = ConvertConfiguration(sdkKey: "test-key", networkTracking: false)
-let sdk = ConvertSDK(configuration: config)
+let sdk = ConvertSwiftSDK(configuration: config)
 ```
 
 Bucketing, rule evaluation, and sticky persistence still work with tracking disabled — only the network side is silenced. See [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl). For a single call, use the per-call override: `await context.runExperience("key", enableTracking: false)`.
@@ -62,7 +62,7 @@ Bucketing, rule evaluation, and sticky persistence still work with tracking disa
 With `init(configData:)` the SDK never makes a config network call; pair it with `networkTracking: false` for full network isolation:
 
 ```swift
-let sdk = ConvertSDK(configData: configData)
+let sdk = ConvertSwiftSDK(configData: configData)
 // For a sdk constructed with configData, tracking suppression at the EventQueue level
 // still applies — either pass ConvertConfiguration(sdkKey:, networkTracking: false)
 // via init(configuration:directData:) or use the runtime toggle:
@@ -71,20 +71,20 @@ await sdk.setTrackingEnabled(false)
 
 ## No Robolectric needed — the SDK is pure Foundation
 
-Unlike the Android SDK (which requires Robolectric to run on the JVM), the iOS SDK's core (`ConvertSDKCore`) is pure Swift with no UIKit/AppKit dependency. Tests against `ConvertSDKCore` types run as plain JVM-equivalent Swift unit tests — you do not need a simulator or device for core logic. Platform-layer tests (`ConvertSDKTests`) that exercise `BackgroundSessionManager`, `LifecycleObserver`, or Keychain adapters do require a simulator or macOS.
+Unlike the Android SDK (which requires Robolectric to run on the JVM), the iOS SDK's core (`ConvertSwiftSDKCore`) is pure Swift with no UIKit/AppKit dependency. Tests against `ConvertSwiftSDKCore` types run as plain JVM-equivalent Swift unit tests — you do not need a simulator or device for core logic. Platform-layer tests (`ConvertSwiftSDKTests`) that exercise `BackgroundSessionManager`, `LifecycleObserver`, or Keychain adapters do require a simulator or macOS.
 
 ## Capture SDK logs in tests
 
 The SDK logs through the `Logger` port. Inject a custom logger to assert on log output:
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 
 // Use the @testable import to reach the internal initializer
-@testable import ConvertSDK
+@testable import ConvertSwiftSDK
 
 // A simple recording logger (not provided by the SDK — implement your own or use MockLogger
-// from the SDK's own test support if your test target is @testable-importing ConvertSDK):
+// from the SDK's own test support if your test target is @testable-importing ConvertSwiftSDK):
 actor RecordingLogger: Logger {
     private(set) var lines: [String] = []
     func log(level: LogLevel, type: String, method: String, message: String) {
@@ -93,11 +93,11 @@ actor RecordingLogger: Logger {
 }
 ```
 
-> Note: `MockLogger` in `Tests/ConvertSDKTests/Support/MockPorts.swift` is internal to the SDK's own test target. For your integration tests, implement your own recording logger conforming to the `Logger` port (`public protocol Logger: Sendable` in `ConvertSDKCore`), or avoid log assertions and instead assert on the observable effects (returned variations, event counts).
+> Note: `MockLogger` in `Tests/ConvertSwiftSDKTests/Support/MockPorts.swift` is internal to the SDK's own test target. For your integration tests, implement your own recording logger conforming to the `Logger` port (`public protocol Logger: Sendable` in `ConvertSwiftSDKCore`), or avoid log assertions and instead assert on the observable effects (returned variations, event counts).
 
 ## The bucketing parity suite (`HashParityTests`)
 
-The SDK ships a cross-SDK parity suite at `Tests/ConvertSDKCoreTests/Bucketing/HashParityTests.swift`. It drives 74 golden vectors captured from the JavaScript SDK, proving that `MurmurHash3` (x86, 32-bit, seed 9999) and `BucketingManager.selectBucket` produce byte-for-byte identical decisions to the JS SDK:
+The SDK ships a cross-SDK parity suite at `Tests/ConvertSwiftSDKCoreTests/Bucketing/HashParityTests.swift`. It drives 74 golden vectors captured from the JavaScript SDK, proving that `MurmurHash3` (x86, 32-bit, seed 9999) and `BucketingManager.selectBucket` produce byte-for-byte identical decisions to the JS SDK:
 
 ```bash
 # from ios-sdk/
@@ -110,19 +110,19 @@ Run it before shipping any change to `MurmurHash3.swift` or `BucketingManager.sw
 
 ## Tips
 
-- **Fresh SDK per test** — construct a new `ConvertSDK` per test (or per class) so visitor and queue state do not leak. The default `DecisionStore` uses an on-disk `ApplicationSupportFileStore` at a process-shared path; for unit isolation, use the `@testable import` internal init with an in-memory `MockFileStore`-backed `DecisionStore` (as the SDK's own test suites do).
+- **Fresh SDK per test** — construct a new `ConvertSwiftSDK` per test (or per class) so visitor and queue state do not leak. The default `DecisionStore` uses an on-disk `ApplicationSupportFileStore` at a process-shared path; for unit isolation, use the `@testable import` internal init with an in-memory `MockFileStore`-backed `DecisionStore` (as the SDK's own test suites do).
 - **Use explicit visitor ids** — never rely on the auto-UUID in tests; an explicit id makes bucketing assertions stable across runs.
-- **Prefer fixtures over live keys** — `init(configData:)` with a checked-in config fixture keeps tests hermetic and fast. Real config captures live in `Tests/ConvertSDKCoreTests/Fixtures/`.
+- **Prefer fixtures over live keys** — `init(configData:)` with a checked-in config fixture keeps tests hermetic and fast. Real config captures live in `Tests/ConvertSwiftSDKCoreTests/Fixtures/`.
 - **Avoid wall-clock assertions** — the SDK's own suites inject a `MockClock` via the internal `clock:` init parameter to make timer-driven behavior deterministic. If your test needs to assert timing (e.g. refresh intervals), use the internal init seam.
 
 ## Running the full test suite
 
 ```bash
 # from ios-sdk/
-swift test                             # both targets: ConvertSDKCoreTests + ConvertSDKTests
+swift test                             # both targets: ConvertSwiftSDKCoreTests + ConvertSwiftSDKTests
 swift test --filter HashParityTests    # parity gate only
-swift test --filter ConvertSDKCoreTests  # core only (no simulator required)
-swift test --filter ConvertSDKTests    # platform layer (simulator / macOS)
+swift test --filter ConvertSwiftSDKCoreTests  # core only (no simulator required)
+swift test --filter ConvertSwiftSDKTests    # platform layer (simulator / macOS)
 ```
 
 ## Related pages

@@ -8,7 +8,7 @@ This page maps the SDK's data behavior onto Apple's **App Privacy** questionnair
 
 ## Apple Privacy Manifest (`PrivacyInfo.xcprivacy`)
 
-The SDK ships `Sources/ConvertSDK/Resources/PrivacyInfo.xcprivacy` as a `.process`-type resource that Xcode bundles into your app's manifest. Apple requires privacy manifests for SDKs designated as tracking-capable; Convert is designated as requiring one because A/B testing SDKs fall under that category.
+The SDK ships `Sources/ConvertSwiftSDK/Resources/PrivacyInfo.xcprivacy` as a `.process`-type resource that Xcode bundles into your app's manifest. Apple requires privacy manifests for SDKs designated as tracking-capable; Convert is designated as requiring one because A/B testing SDKs fall under that category.
 
 ### Tracking declaration
 
@@ -78,7 +78,7 @@ The default visitor id is a version-4 (random) `UUID` generated on-device the fi
 
 The SDK ships no consent-management UI. It does not store a consent flag, present a consent dialog, or gate itself on one. Consent is your decision to make, and you enforce it with the controls the SDK provides:
 
-- **Don't initialize.** If a user has not consented, simply do not construct `ConvertSDK`. No identifier is generated, no bucketing runs, no event is sent.
+- **Don't initialize.** If a user has not consented, simply do not construct `ConvertSwiftSDK`. No identifier is generated, no bucketing runs, no event is sent.
 - **Disable delivery at init time (static).** Set `ConvertConfiguration(sdkKey:, networkTracking: false)`. Bucketing still resolves so your UI can decide, but no exposure or conversion event is ever sent.
 - **Disable delivery for a single experience (per-call).** Pass `enableTracking: false` to `context.runExperience(_:enableTracking:)`. Note this per-call flag governs the *experience* path only; the *feature* path (`runFeature`/`runFeatures`) takes no `enableTracking` parameter (Android parity).
 - **Disable delivery at runtime (mid-session).** Call `await sdk.setTrackingEnabled(false)` at any point after initialization. Re-enable with `await sdk.setTrackingEnabled(true)` (suppressed events are not replayed). This is the supported consent-withdrawal path for GDPR mid-session opt-out.

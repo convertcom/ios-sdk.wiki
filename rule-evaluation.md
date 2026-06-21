@@ -25,7 +25,7 @@ Think of the `RuleManager` as the **bouncer at an exclusive club**. Before anyon
 
 The `RuleManager` does exactly this: it takes a data map of `[String: String]` attributes and compares it against a set of predefined rules using various comparison methods (like "equals", "contains", "less than"). It then returns whether the visitor is a "match" or "no match".
 
-`RuleManager` (`Sources/ConvertSDKCore/Rules/RuleManager.swift`) is a **stateless `internal struct`** — it owns no mutable state; its only stored property is an injected `Logger` for fail-closed WARN lines.
+`RuleManager` (`Sources/ConvertSwiftSDKCore/Rules/RuleManager.swift`) is a **stateless `internal struct`** — it owns no mutable state; its only stored property is an injected `Logger` for fail-closed WARN lines.
 
 ## How it's Used (The Bouncer Reports to the Manager)
 
@@ -72,7 +72,7 @@ When `ExperienceManager` calls `ruleManager.evaluate(rules: audienceRules, again
 
 **3. The Comparison Methods (`Comparisons`)**
 
-The actual checking ("equals", "contains", "less than", etc.) happens in `Comparisons` (`Sources/ConvertSDKCore/Rules/Comparisons.swift`), a **stateless `internal enum`** with pure static functions. The dispatch is a static `[String: Comparator]` table (rather than a `switch`) to avoid SwiftLint `cyclomatic_complexity` flags.
+The actual checking ("equals", "contains", "less than", etc.) happens in `Comparisons` (`Sources/ConvertSwiftSDKCore/Rules/Comparisons.swift`), a **stateless `internal enum`** with pure static functions. The dispatch is a static `[String: Comparator]` table (rather than a `switch`) to avoid SwiftLint `cyclomatic_complexity` flags.
 
 Every comparator is parity-verified line-by-line against the live JavaScript SDK `comparisons.ts`. Seven subtle behaviours are pinned by test vectors in `ComparisonsTests.swift`:
 
@@ -98,7 +98,7 @@ Negation inverts the result of every real operator at the end of `evaluate` (via
 
 **4. The `RuleAdapter`**
 
-Before `RuleManager` can evaluate, `RuleAdapter` (`Sources/ConvertSDKCore/Rules/RuleAdapter.swift`) flattens the generated rule graphs. The generated types (`RuleObjectAudience` / `RuleObject`) are structurally `OR → AND → OR_WHEN → leaf`. The adapter:
+Before `RuleManager` can evaluate, `RuleAdapter` (`Sources/ConvertSwiftSDKCore/Rules/RuleAdapter.swift`) flattens the generated rule graphs. The generated types (`RuleObjectAudience` / `RuleObject`) are structurally `OR → AND → OR_WHEN → leaf`. The adapter:
 
 *   One `RuleGroup` per AND-block.
 *   That block's `OR_WHEN` leaves are extracted as `RuleCondition`s.

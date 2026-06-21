@@ -1,6 +1,6 @@
 # Return Types & Models
 
-This page documents the public Swift types the SDK returns and the enums you pass in. All model types live in `ConvertSDKCore`; the event constants live in `ConvertSDKCore/Event`. The SDK never throws from its public decision methods — absent or not-ready data surfaces as `nil`, an empty array, or a disabled `Feature`.
+This page documents the public Swift types the SDK returns and the enums you pass in. All model types live in `ConvertSwiftSDKCore`; the event constants live in `ConvertSwiftSDKCore/Event`. The SDK never throws from its public decision methods — absent or not-ready data surfaces as `nil`, an empty array, or a disabled `Feature`.
 
 ## `Variation`
 

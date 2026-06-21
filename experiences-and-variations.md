@@ -22,7 +22,7 @@ Managing all this decision logic for *just* the A/B tests requires a dedicated c
 
 ## What is `ExperienceManager`? The A/B Test Director
 
-Think of the `ExperienceManager` as the **Director specifically focused on running your A/B tests (experiences)**. While the `ConvertSDK` is the overall conductor, and the `Context` is the personal guide for a visitor, the `ExperienceManager` is the expert who knows all about the different A/B test "scenes" being filmed.
+Think of the `ExperienceManager` as the **Director specifically focused on running your A/B tests (experiences)**. While the `ConvertSwiftSDK` is the overall conductor, and the `Context` is the personal guide for a visitor, the `ExperienceManager` is the expert who knows all about the different A/B test "scenes" being filmed.
 
 Its main jobs are:
 

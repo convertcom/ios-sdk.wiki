@@ -18,7 +18,7 @@ Its key responsibilities are:
 2. **Store Segment Data:** Persist segment assignments in the visitor's `DecisionStore`.
 3. **Provide Segments for Tracking:** Supply segment information to the `EventQueue` for inclusion in tracking payloads.
 
-`SegmentsManager` (`Sources/ConvertSDKCore/Segments/SegmentsManager.swift`) is a **stateless `Sendable` struct** — it owns no mutable state. All per-visitor segment state lives in the injected `DecisionStore` actor, so every `ConvertContext` from the same SDK handle shares one segment store, and concurrent setters cannot lose updates (actor isolation is the mutual-exclusion mechanism, not locks).
+`SegmentsManager` (`Sources/ConvertSwiftSDKCore/Segments/SegmentsManager.swift`) is a **stateless `Sendable` struct** — it owns no mutable state. All per-visitor segment state lives in the injected `DecisionStore` actor, so every `ConvertContext` from the same SDK handle shares one segment store, and concurrent setters cannot lose updates (actor isolation is the mutual-exclusion mechanism, not locks).
 
 ## How Segments Are Used
 
@@ -57,7 +57,7 @@ await context.setCustomSegments(["vip", "beta-tester"])
 After calling `setDefaultSegments`, the persisted segment values are automatically overlaid onto the attribute map the audience-rule evaluator sees. For example, if you set `country: "US"` and an experience's audience has a rule `country equals "US"`, the visitor will match — even if you did not pass `country` as an attribute in `createContext`.
 
 ```swift
-let sdk = ConvertSDK(configuration: ConvertConfiguration(sdkKey: "your-sdk-key"))
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "your-sdk-key"))
 try await sdk.ready()
 
 let context = sdk.createContext(visitorId: "user-123")
@@ -86,7 +86,7 @@ Both delegate to the `DecisionStore` actor, which performs the read-modify-write
 ### The `Segments` Model
 
 ```swift
-// From Sources/ConvertSDKCore/Models/Segments.swift (actual field names)
+// From Sources/ConvertSwiftSDKCore/Models/Segments.swift (actual field names)
 public struct Segments: Codable, Sendable {
     public var country: String?
     public var browser: String?

@@ -1,24 +1,24 @@
 # Code Examples
 
-Complete, copy-pasteable examples for every public method of the Convert iOS SDK. All examples use Swift's `async/await`; completion-handler equivalents are shown where the SDK provides them. All examples assume a single `ConvertSDK` instance created at app startup (see [Initialization](Initialization)).
+Complete, copy-pasteable examples for every public method of the Convert iOS SDK. All examples use Swift's `async/await`; completion-handler equivalents are shown where the SDK provides them. All examples assume a single `ConvertSwiftSDK` instance created at app startup (see [Initialization](Initialization)).
 
 ## Create the SDK
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 
 // Key path: fetches config from the CDN.
-let sdk = ConvertSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
 
 // Key path with options.
-let sdk = ConvertSDK(configuration: ConvertConfiguration(
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(
     sdkKey: "YOUR_SDK_KEY",
     environment: "prod",
     logLevel: .info
 ))
 
 // Direct-data path: pre-fetched config bytes bypass the CDN.
-let sdk = ConvertSDK(configData: preloadedData)
+let sdk = ConvertSwiftSDK(configData: preloadedData)
 ```
 
 ## Wait for readiness
@@ -261,7 +261,7 @@ func application(
     handleEventsForBackgroundURLSession identifier: String,
     completionHandler: @escaping () -> Void
 ) {
-    ConvertSDK.shared?.handleEventsForBackgroundURLSession(
+    ConvertSwiftSDK.shared?.handleEventsForBackgroundURLSession(
         identifier: identifier,
         completionHandler: completionHandler
     )

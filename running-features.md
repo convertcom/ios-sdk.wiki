@@ -93,9 +93,9 @@ Variable cases in `FeatureVariable`: `.boolean(Bool)`, `.integer(Int)`, `.float(
 End-to-end flow: initialize the SDK, create a visitor context, run a feature, and use its status and variables.
 
 ```swift Swift
-import ConvertSDK
+import ConvertSwiftSDK
 
-let sdk = ConvertSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
 
 Task {
     try await sdk.ready()

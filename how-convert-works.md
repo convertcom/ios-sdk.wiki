@@ -59,7 +59,7 @@ Other experience types and change types exist in the broader Convert platform (f
 |-----|----------|-------------|
 | [JavaScript SDK](https://github.com/convertcom/javascript-sdk) | JavaScript / TypeScript | `npm install @convertcom/js-sdk` or `yarn add @convertcom/js-sdk` |
 | [PHP SDK](https://github.com/convertcom/php-sdk) | PHP 8.2+ | `composer require convertcom/convertcom-php-sdk` |
-| [iOS SDK](https://github.com/convertcom/ios-sdk) | Swift (iOS 15+, macOS 12+, tvOS 15+) | Swift Package Manager or CocoaPods (`ConvertSDK`) |
+| [iOS SDK](https://github.com/convertcom/ios-sdk) | Swift (iOS 15+, macOS 12+, tvOS 15+) | Swift Package Manager or CocoaPods (`ConvertSwiftSDK`) |
 
 All Convert Fullstack SDKs share the same architecture, bucketing algorithm (MurmurHash3), and data model. A visitor bucketed into Variation B by the JavaScript SDK will also be bucketed into Variation B by the iOS SDK for the same experience — cross-SDK determinism is guaranteed.
 

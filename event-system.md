@@ -10,7 +10,7 @@ Imagine a large office building (the SDK). Different departments (the Managers l
 
 *   The Mail Room (`ConfigFetchService`) receives a big package (the project configuration). How does it announce this arrival?
 *   The Decision Desk (`BucketingManager`) assigns someone to a specific project (buckets a visitor). How can external code know about this decision to record it?
-*   The Front Desk (`ConvertSDK`) needs to know when the *entire* office is officially open for business (SDK is initialized and ready).
+*   The Front Desk (`ConvertSwiftSDK`) needs to know when the *entire* office is officially open for business (SDK is initialized and ready).
 
 They need a structured way to make announcements and for interested departments to listen to those announcements.
 
@@ -38,7 +38,7 @@ This system allows different parts of the SDK to communicate and react to happen
 
 The most common way you'll interact with the event system is via `sdk.ready()`.
 
-When you create a `ConvertSDK` instance, initialization starts in a detached `Task`. Once the first config load resolves, `ConfigStore.setConfig(_:)` fires `.ready` via the shared `EventBus`, and resumes all `waitForReady()` continuations. Calling `try await sdk.ready()` suspends on a `CheckedContinuation` that is resumed by this exact signal.
+When you create a `ConvertSwiftSDK` instance, initialization starts in a detached `Task`. Once the first config load resolves, `ConfigStore.setConfig(_:)` fires `.ready` via the shared `EventBus`, and resumes all `waitForReady()` continuations. Calling `try await sdk.ready()` suspends on a `CheckedContinuation` that is resumed by this exact signal.
 
 **2. Subscribing to SDK Events:**
 
@@ -118,7 +118,7 @@ The keying by `EventListenerToken` (not by index) means removing one subscriptio
 
 **2. Subscribing (`on`):**
 
-When `on(_ event:, callback:)` is called (from `ConvertSDK.on(_:callback:)` which forwards to the actor), it inserts the callback into `subscribers[event]` under a fresh `EventListenerToken` and returns that token.
+When `on(_ event:, callback:)` is called (from `ConvertSwiftSDK.on(_:callback:)` which forwards to the actor), it inserts the callback into `subscribers[event]` under a fresh `EventListenerToken` and returns that token.
 
 **3. Firing (`fire`):**
 
@@ -136,12 +136,12 @@ Unlike the JS/Android SDKs, the iOS `EventBus` does NOT have a deferred/replay m
 ```mermaid
 sequenceDiagram
     participant App as Your App
-    participant SDK as ConvertSDK
+    participant SDK as ConvertSwiftSDK
     participant Store as ConfigStore (actor)
     participant Bus as EventBus (actor)
     participant CFS as ConfigFetchService
 
-    App->>SDK: ConvertSDK(configuration:)
+    App->>SDK: ConvertSwiftSDK(configuration:)
     Note over SDK: Launches detached Task for config load
     App->>+Store: waitForReady() [via sdk.ready()]
     Note over Store: Suspension — adds CheckedContinuation
@@ -162,7 +162,7 @@ sequenceDiagram
 *   `EventBus` is a Swift `actor`. All mutations to the subscriber table happen actor-isolated, so no `@unchecked Sendable` or manual locking is needed.
 *   Callbacks are `@Sendable` closures. They run on the `@MainActor`, so UI updates inside a callback are safe without an extra `DispatchQueue.main.async`.
 *   `EventListenerToken` is a `Sendable` value type — safe to pass across task boundaries.
-*   `ConvertSDK` itself is an all-`let` `Sendable final class`. Its `let eventBus: EventBus` is immutable after `init`, so passing the SDK across tasks is data-race safe.
+*   `ConvertSwiftSDK` itself is an all-`let` `Sendable final class`. Its `let eventBus: EventBus` is immutable after `init`, so passing the SDK across tasks is data-race safe.
 
 ## Conclusion
 

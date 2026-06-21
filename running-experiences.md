@@ -99,9 +99,9 @@ Both the config-level and runtime flags are combined with the per-call parameter
 A full flow: initialize the SDK, create a visitor context, run an experience, and use the result.
 
 ```swift Swift
-import ConvertSDK
+import ConvertSwiftSDK
 
-let sdk = ConvertSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
 
 Task {
     try await sdk.ready()

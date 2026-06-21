@@ -42,7 +42,7 @@ Install the Convert Fullstack SDK for your platform. See the per-SDK quickstarts
 |-----|-------------|------------|
 | JavaScript / TypeScript | `npm install @convertcom/js-sdk` | [JavaScript Quickstart](https://github.com/convertcom/javascript-sdk/wiki/Quickstart) |
 | PHP 8.2+ | `composer require convertcom/convertcom-php-sdk` | [PHP Quickstart](https://github.com/convertcom/php-sdk/wiki/Quickstart) |
-| Swift (iOS 15+, macOS 12+, tvOS 15+) | Swift Package Manager or CocoaPods (`ConvertSDK`) | [iOS Quickstart](https://github.com/convertcom/ios-sdk/wiki/Quickstart) |
+| Swift (iOS 15+, macOS 12+, tvOS 15+) | Swift Package Manager or CocoaPods (`ConvertSwiftSDK`) | [iOS Quickstart](https://github.com/convertcom/ios-sdk/wiki/Quickstart) |
 
 ## Step 4: Initialize, Create Context, and Run an Experiment
 

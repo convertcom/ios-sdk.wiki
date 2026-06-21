@@ -1,31 +1,31 @@
 # Configuration Options
 
-Every option is set as a parameter on `ConvertConfiguration` and is optional except `sdkKey` (or use the `ConvertSDK(configData:)` initializer to bypass the key entirely). Set what you need and leave the rest at their defaults. All options mirror the Convert JS SDK's `Config` type — if you are porting from the JS SDK, each field is reachable through the `ConvertConfiguration` initializer.
+Every option is set as a parameter on `ConvertConfiguration` and is optional except `sdkKey` (or use the `ConvertSwiftSDK(configData:)` initializer to bypass the key entirely). Set what you need and leave the rest at their defaults. All options mirror the Convert JS SDK's `Config` type — if you are porting from the JS SDK, each field is reachable through the `ConvertConfiguration` initializer.
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 
 let config = ConvertConfiguration(
     sdkKey: "YOUR_SDK_KEY",
     environment: "prod",
     logLevel: .info
 )
-let sdk = ConvertSDK(configuration: config)
+let sdk = ConvertSwiftSDK(configuration: config)
 ```
 
-There is **no builder chain** on iOS — `ConvertConfiguration` is an immutable value type constructed once and passed to the `ConvertSDK` initializer. The two public initializers are:
+There is **no builder chain** on iOS — `ConvertConfiguration` is an immutable value type constructed once and passed to the `ConvertSwiftSDK` initializer. The two public initializers are:
 
 ```swift
 // Key path: fetches config from the CDN on first ready().
-let sdk = ConvertSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
 
 // Direct-data path: bypasses the CDN; validates the payload on ready().
-let sdk = ConvertSDK(configData: preloadedData)
+let sdk = ConvertSwiftSDK(configData: preloadedData)
 ```
 
 ## `ConvertConfiguration` parameters
 
-All parameters except `sdkKey` carry defaults. The table lists every public parameter, its type, and its default value (verified against `Sources/ConvertSDKCore/Config/ConvertConfiguration.swift` and `Defaults.swift`):
+All parameters except `sdkKey` carry defaults. The table lists every public parameter, its type, and its default value (verified against `Sources/ConvertSwiftSDKCore/Config/ConvertConfiguration.swift` and `Defaults.swift`):
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
@@ -81,15 +81,15 @@ public enum CacheLevel: String, Sendable, CaseIterable {
 ## Logging during development
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 
-let sdk = ConvertSDK(configuration: ConvertConfiguration(
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(
     sdkKey: "YOUR_SDK_KEY",
     logLevel: .debug
 ))
 ```
 
-The SDK logs through the `Logger` port using the tag `ConvertSDK`. When you inject the platform OSLog adapter (or when a real logging adapter is supplied), logs appear in the Xcode console or `Console.app` at the matching severity. There is no `adb logcat` equivalent on iOS — use the Xcode Debug console or `os_log` tooling.
+The SDK logs through the `Logger` port using the tag `ConvertSwiftSDK`. When you inject the platform OSLog adapter (or when a real logging adapter is supplied), logs appear in the Xcode console or `Console.app` at the matching severity. There is no `adb logcat` equivalent on iOS — use the Xcode Debug console or `os_log` tooling.
 
 ## Runtime tracking toggle
 
@@ -117,6 +117,6 @@ See [Tracking Control](TrackingControl) for the full consent matrix and three-la
 
 ## Next steps
 
-- [Initialization](Initialization) — `ConvertSDK.init`, `ready()`, and the direct-data path
+- [Initialization](Initialization) — `ConvertSwiftSDK.init`, `ready()`, and the direct-data path
 - [Return Types & Models](ReturnTypes) — `LogLevel`, `CacheLevel`, and the other enums
 - [Tracking Control](TrackingControl) — the tracking switch in depth

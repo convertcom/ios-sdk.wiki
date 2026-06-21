@@ -17,14 +17,14 @@ How does this local branch office (the SDK) communicate reliably with headquarte
 
 The iOS SDK splits API communication across two focused components rather than a single `ApiManager`:
 
-*   **`ConfigFetchService`** (in `Sources/ConvertSDK/`) — fetches and caches the project configuration. It composes a `URLSessionHTTPClient` transport (a concrete `HTTPClient` port adapter backed by `URLSession`) with a `CoordinatedFileStore` for write-through on-disk caching.
-*   **`EventQueue`** (in `Sources/ConvertSDKCore/Event/`) — an actor that batches produced tracking entries and ships them through a `URLSessionEventUploader`. For durable delivery after app suspension or termination it hands off to a `BackgroundSessionManager` that uses a dedicated background `URLSession`.
+*   **`ConfigFetchService`** (in `Sources/ConvertSwiftSDK/`) — fetches and caches the project configuration. It composes a `URLSessionHTTPClient` transport (a concrete `HTTPClient` port adapter backed by `URLSession`) with a `CoordinatedFileStore` for write-through on-disk caching.
+*   **`EventQueue`** (in `Sources/ConvertSwiftSDKCore/Event/`) — an actor that batches produced tracking entries and ships them through a `URLSessionEventUploader`. For durable delivery after app suspension or termination it hands off to a `BackgroundSessionManager` that uses a dedicated background `URLSession`.
 
-Both components are wired together in `ConvertSDK.init` (the composition root) and operate entirely behind the public API — you rarely interact with either directly.
+Both components are wired together in `ConvertSwiftSDK.init` (the composition root) and operate entirely behind the public API — you rarely interact with either directly.
 
 ## Configuration Fetching (`ConfigFetchService`)
 
-When the SDK initialises with an `sdkKey`, a detached `Task` in `ConvertSDK.init` builds a `ConfigFetchService` and runs a two-phase load:
+When the SDK initialises with an `sdkKey`, a detached `Task` in `ConvertSwiftSDK.init` builds a `ConfigFetchService` and runs a two-phase load:
 
 1.  **Cache hit first:** `loadCachedConfig()` reads the on-disk cache from the Application Support directory. A cache miss is silent; corrupt bytes are deleted and logged as WARN.
 2.  **Live fetch:** `fetchLiveConfig()` issues an HTTP GET to the config endpoint, write-through caches the **verbatim response bytes** (not a re-encode), and returns the decoded `ProjectConfig`.
@@ -35,7 +35,7 @@ Every outbound request — config fetch and event delivery alike — carries `Us
 
 ```mermaid
 sequenceDiagram
-    participant SDK as ConvertSDK (init Task)
+    participant SDK as ConvertSwiftSDK (init Task)
     participant CFS as ConfigFetchService
     participant Cache as On-disk cache (Application Support)
     participant HTTP as URLSessionHTTPClient
@@ -104,7 +104,7 @@ The iOS SDK guarantees delivery even when the app is suspended or killed before 
 
 ## Key Configuration Knobs
 
-All values live on `ConvertConfiguration` (passed to `ConvertSDK.init(configuration:)`):
+All values live on `ConvertConfiguration` (passed to `ConvertSwiftSDK.init(configuration:)`):
 
 | Property | Default | Effect |
 |---|---|---|

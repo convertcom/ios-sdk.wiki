@@ -22,10 +22,10 @@ How does the SDK manage this central pool of information?
 
 The iOS SDK handles data management through two complementary components rather than a single `DataManager` class:
 
-*   **`ConfigStore`** (`Sources/ConvertSDKCore/Data/ConfigStore.swift`) — a Swift `actor` that owns the current `ProjectConfig` snapshot and the one-shot readiness gate. It is the "bookshelf" holding the project's experiment/feature/goal definitions. `ConfigFetchService` loads and refreshes it; `ExperienceManager` reads from it on each `runExperience` call.
-*   **`DecisionStore`** (`Sources/ConvertSDKCore/`) — a Swift `actor` that owns all per-visitor state: sticky bucketing decisions, goal dedup marks, and segments. It persists decisions to an Application Support file on disk via a `CoordinatedFileStore` adapter, enabling cross-session sticky assignments without a caller-provided data store.
+*   **`ConfigStore`** (`Sources/ConvertSwiftSDKCore/Data/ConfigStore.swift`) — a Swift `actor` that owns the current `ProjectConfig` snapshot and the one-shot readiness gate. It is the "bookshelf" holding the project's experiment/feature/goal definitions. `ConfigFetchService` loads and refreshes it; `ExperienceManager` reads from it on each `runExperience` call.
+*   **`DecisionStore`** (`Sources/ConvertSwiftSDKCore/`) — a Swift `actor` that owns all per-visitor state: sticky bucketing decisions, goal dedup marks, and segments. It persists decisions to an Application Support file on disk via a `CoordinatedFileStore` adapter, enabling cross-session sticky assignments without a caller-provided data store.
 
-Both actors are constructed once inside `ConvertSDK.init` and shared across **every** `ConvertContext` created from that SDK handle, so decisions and segments converge on a single source of truth.
+Both actors are constructed once inside `ConvertSwiftSDK.init` and shared across **every** `ConvertContext` created from that SDK handle, so decisions and segments converge on a single source of truth.
 
 ### The Bookshelf: `ConfigStore` and `ProjectConfig`
 
@@ -65,7 +65,7 @@ The `DecisionStore` actor holds per-visitor state in a `[String: StoreData]` in-
 *   **Goal dedup marks** — a `Set<String>` of goalIds already converted (prevents double-counting)
 *   **Segments** — the visitor's current `Segments` (country, browser, devices, source, campaign, visitorType, customSegments)
 
-On writes, `DecisionStore` persists the entire map to an Application Support file via `CoordinatedFileStore` — a file-coordination-backed adapter. On cold start, `ConvertSDK.init`'s `Task` calls `await decisionStore.loadFromDisk()` before config loading, so sticky decisions from previous sessions are available the moment the first `runExperience` call arrives.
+On writes, `DecisionStore` persists the entire map to an Application Support file via `CoordinatedFileStore` — a file-coordination-backed adapter. On cold start, `ConvertSwiftSDK.init`'s `Task` calls `await decisionStore.loadFromDisk()` before config loading, so sticky decisions from previous sessions are available the moment the first `runExperience` call arrives.
 
 ```mermaid
 graph LR
@@ -96,7 +96,7 @@ The cross-SDK `DataManager` concept is split as follows in the iOS SDK:
 
 ## How It Works: Config Fetch and Storage
 
-When `ConvertSDK` initialises with an SDK key, the detached `Task` runs this sequence:
+When `ConvertSwiftSDK` initialises with an SDK key, the detached `Task` runs this sequence:
 
 1.  **Hydrate persisted decisions:** `await decisionStore.loadFromDisk()` restores the on-disk store to the in-memory map. This runs BEFORE config loading so sticky decisions are available immediately.
 2.  **Cold-start queue drain:** `await eventQueue.start()` re-loads any events persisted to disk by a previous process before they could be flushed.

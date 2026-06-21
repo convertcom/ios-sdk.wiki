@@ -7,13 +7,13 @@ The iOS SDK has **three independent layers** that control whether outbound track
 Set at construction time and immutable for the SDK's lifetime:
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 
 let config = ConvertConfiguration(sdkKey: "YOUR_SDK_KEY", networkTracking: false)
-let sdk = ConvertSDK(configuration: config)
+let sdk = ConvertSwiftSDK(configuration: config)
 ```
 
-When `networkTracking` is `false`, no events are ever enqueued for the lifetime of that `ConvertSDK` instance. This is the reliable kill-switch for *all* tracking — experiences, features, and conversions. The SDK still buckets visitors and returns decisions; only the send is suppressed.
+When `networkTracking` is `false`, no events are ever enqueued for the lifetime of that `ConvertSwiftSDK` instance. This is the reliable kill-switch for *all* tracking — experiences, features, and conversions. The SDK still buckets visitors and returns decisions; only the send is suppressed.
 
 This flag seeds the runtime toggle (Layer 3): `await sdk.isTrackingEnabled()` returns this value until `setTrackingEnabled(_:)` changes it.
 
@@ -63,7 +63,7 @@ When `false`:
 
 When re-enabled: the gate re-opens for **new** events only. Events generated while disabled were never buffered; they are not recovered. Previously persisted events (from before the disable) continue draining normally through the queue.
 
-The `ConvertSDK` handle stays an all-`let` `Sendable final class` — the mutable bit lives inside the `actor TrackingState` held by `let`.
+The `ConvertSwiftSDK` handle stays an all-`let` `Sendable final class` — the mutable bit lives inside the `actor TrackingState` held by `let`.
 
 ## How the three layers combine
 
@@ -82,7 +82,7 @@ Layers 1 and 3 are an **AND gate** for delivery. An event is delivered only when
 |---|---|
 | Consent unknown at launch | `ConvertConfiguration(sdkKey:, networkTracking: false)` — start silent; call `await sdk.setTrackingEnabled(true)` once consent resolves. |
 | Consent withdrawn mid-session | `await sdk.setTrackingEnabled(false)`. In-flight queue continues draining; new events stay silent. |
-| Do not initialize at all | If the user has not consented, simply do not construct `ConvertSDK`. No identifier is generated, no bucketing runs, no event is sent. |
+| Do not initialize at all | If the user has not consented, simply do not construct `ConvertSwiftSDK`. No identifier is generated, no bucketing runs, no event is sent. |
 | Suppress per-feature | There is no per-call flag on `runFeature`/`runFeatures`; use `networkTracking: false` or the runtime toggle for the whole SDK. |
 | Suppress a single experience | Keep the SDK-level toggles `true` and pass `enableTracking: false` on the specific `runExperience` call. |
 

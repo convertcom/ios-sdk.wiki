@@ -6,7 +6,7 @@ There is no Java on Apple platforms — the iOS equivalent of cross-language int
 
 ## Swift 6 and Sendable
 
-The SDK is compiled with `.swiftLanguageMode(.v6)` — strict concurrency is on. `ConvertSDK` is a `Sendable final class` (all stored properties are immutable `let`s of `Sendable` types); `ConvertContext` is likewise `Sendable` with no `@unchecked` suppression. Both types cross actor boundaries safely.
+The SDK is compiled with `.swiftLanguageMode(.v6)` — strict concurrency is on. `ConvertSwiftSDK` is a `Sendable final class` (all stored properties are immutable `let`s of `Sendable` types); `ConvertContext` is likewise `Sendable` with no `@unchecked` suppression. Both types cross actor boundaries safely.
 
 Completion callbacks are delivered on `@MainActor` so UIKit updates can happen directly inside the closure without a `DispatchQueue.main.async` wrapper.
 
@@ -15,16 +15,16 @@ Completion callbacks are delivered on `@MainActor` so UIKit updates can happen d
 The SDK uses plain initializers, not a builder chain:
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 
 // Swift async
-let sdk = ConvertSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
 
 // With direct-data config (no network fetch)
-let sdk = ConvertSDK(configData: myConfigData)
+let sdk = ConvertSwiftSDK(configData: myConfigData)
 ```
 
-Objective-C callers use the same initializers — they are bridged automatically because `ConvertSDK` is `@objc`-compatible via its `Sendable final class` shape.
+Objective-C callers use the same initializers — they are bridged automatically because `ConvertSwiftSDK` is `@objc`-compatible via its `Sendable final class` shape.
 
 ## Wait for readiness
 
@@ -112,14 +112,14 @@ Task {
 
 ## Toggle tracking at runtime
 
-The runtime tracking toggle has completion-handler overloads in `ConvertSDK+Completion.swift`:
+The runtime tracking toggle has completion-handler overloads in `ConvertSwiftSDK+Completion.swift`:
 
 ```swift
 // Swift async
 await sdk.setTrackingEnabled(false)
 let isOn = await sdk.isTrackingEnabled()
 
-// Completion-handler forms (ConvertSDK+Completion.swift)
+// Completion-handler forms (ConvertSwiftSDK+Completion.swift)
 sdk.setTrackingEnabled(false) {
     // called on @MainActor once the actor flag is closed
 }
@@ -157,13 +157,13 @@ Swift async methods are not directly callable from Objective-C. The recommended 
 
 ```swift
 // BridgingHelper.swift
-import ConvertSDK
+import ConvertSwiftSDK
 
 @objc class ConvertBridge: NSObject {
-    private let sdk: ConvertSDK
+    private let sdk: ConvertSwiftSDK
 
     @objc init(sdkKey: String) {
-        sdk = ConvertSDK(configuration: ConvertConfiguration(sdkKey: sdkKey))
+        sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: sdkKey))
     }
 
     @objc func ready(completion: @escaping (NSError?) -> Void) {
@@ -187,7 +187,7 @@ Use `@objc` on the wrapper class and any method you need to call from `.m` files
 
 | Swift async | Callback / UIKit pattern |
 |---|---|
-| `ConvertSDK(configuration:)` | Same — plain initializer, no builder |
+| `ConvertSwiftSDK(configuration:)` | Same — plain initializer, no builder |
 | `try await sdk.ready()` | `sdk.ready { result in … }` (on `@MainActor`) |
 | `sdk.createContext()` | Same — synchronous, call directly |
 | `await context.runExperiences(enableTracking:)` | `context.runExperiences(enableTracking:) { variations in … }` (on `@MainActor`) |

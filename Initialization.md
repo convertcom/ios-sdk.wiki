@@ -1,16 +1,16 @@
 # Initialization
 
-`ConvertSDK` is constructed with a plain initializer — there is no builder pattern. Create exactly one instance per process — ideally from `AppDelegate.application(_:didFinishLaunchingWithOptions:)` or your SwiftUI `@main` entry point — because the SDK owns a long-lived `URLSession`, an offline event queue, a background-session manager, and a config-refresh scheduler. Multiple instances waste resources and can produce duplicate tracking events.
+`ConvertSwiftSDK` is constructed with a plain initializer — there is no builder pattern. Create exactly one instance per process — ideally from `AppDelegate.application(_:didFinishLaunchingWithOptions:)` or your SwiftUI `@main` entry point — because the SDK owns a long-lived `URLSession`, an offline event queue, a background-session manager, and a config-refresh scheduler. Multiple instances waste resources and can produce duplicate tracking events.
 
 ## The initializer
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 
-let sdk = ConvertSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
 ```
 
-`ConvertSDK.init(configuration:)` is non-throwing and non-blocking — it returns immediately. Config loading begins in a detached `Task`; validation and the live fetch surface through `ready()`.
+`ConvertSwiftSDK.init(configuration:)` is non-throwing and non-blocking — it returns immediately. Config loading begins in a detached `Task`; validation and the live fetch surface through `ready()`.
 
 Every `ConvertConfiguration` field except `sdkKey` carries a JS-SDK-parity default. See [Configuration Options](https://github.com/convertcom/ios-sdk/wiki/Configuration) for the full list.
 
@@ -56,7 +56,7 @@ If you already have a config blob — shipped with your app bundle, fetched by a
 
 ```swift
 let configData: Data = loadBakedConfig() // your own loader
-let sdk = ConvertSDK(configData: configData)
+let sdk = ConvertSwiftSDK(configData: configData)
 try await sdk.ready() // validates the payload; throws if empty or invalid
 ```
 
@@ -71,7 +71,7 @@ Resolution rules:
 Beyond readiness, the SDK emits named events on its event bus. Subscribe with `on(_:callback:)`, which returns an `EventListenerToken`:
 
 ```swift
-import ConvertSDK
+import ConvertSwiftSDK
 
 let token = await sdk.on(.bucketing) { payload in
     // payload carries the bucketing result (experienceKey, variationKey, visitorId)
@@ -110,11 +110,11 @@ Visitor ID persistence: the auto-generated UUID is written to the Keychain with 
 
 ```swift
 import SwiftUI
-import ConvertSDK
+import ConvertSwiftSDK
 
 @main
 struct MyApp: App {
-    let sdk = ConvertSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
+    let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_KEY"))
 
     var body: some Scene {
         WindowGroup {
@@ -132,17 +132,17 @@ struct MyApp: App {
 
 ```swift
 import UIKit
-import ConvertSDK
+import ConvertSwiftSDK
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
-    var sdk: ConvertSDK!
+    var sdk: ConvertSwiftSDK!
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        sdk = ConvertSDK(configuration: ConvertConfiguration(
+        sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(
             sdkKey: "YOUR_SDK_KEY",
             logLevel: .info
         ))

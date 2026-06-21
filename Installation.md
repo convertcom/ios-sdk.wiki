@@ -9,11 +9,11 @@ The Convert iOS SDK is published on **GitHub** and distributed via **Swift Packa
 1. In Xcode, choose **File ▸ Add Package Dependencies…**
 2. Enter the package URL: `https://github.com/convertcom/ios-sdk.git`
 3. Select **Up To Next Major Version** starting from `1.0.0`.
-4. Add the **`ConvertSDK`** product to your app target (do not add `ConvertSDKCore` directly — it is pulled in transitively).
+4. Add the **`ConvertSwiftSDK`** product to your app target (do not add `ConvertSwiftSDKCore` directly — it is pulled in transitively).
 
 ### Package.swift
 
-Add the package to your `dependencies` array and list `ConvertSDK` in your target's dependencies:
+Add the package to your `dependencies` array and list `ConvertSwiftSDK` in your target's dependencies:
 
 ```swift
 // Package.swift
@@ -24,7 +24,7 @@ targets: [
     .target(
         name: "MyApp",
         dependencies: [
-            .product(name: "ConvertSDK", package: "ios-sdk")
+            .product(name: "ConvertSwiftSDK", package: "ios-sdk")
         ]
     )
 ]
@@ -37,7 +37,7 @@ Pin a specific version in production so your builds are reproducible; the `from:
 Add the pod to your `Podfile`:
 
 ```ruby
-pod 'ConvertSDK', '~> 1.0'
+pod 'ConvertSwiftSDK', '~> 1.0'
 ```
 
 Then run:
@@ -46,7 +46,7 @@ Then run:
 pod install
 ```
 
-Open the generated `.xcworkspace` (not `.xcodeproj`) after install. `ConvertSDK` pulls `ConvertSDKCore` transitively — you only name `ConvertSDK` in your `Podfile`.
+Open the generated `.xcworkspace` (not `.xcodeproj`) after install. `ConvertSwiftSDK` pulls `ConvertSwiftSDKCore` transitively — you only name `ConvertSwiftSDK` in your `Podfile`.
 
 ## Toolchain requirements
 
@@ -67,7 +67,7 @@ Swift Package Manager and CocoaPods distribute source-compatible Swift packages.
 
 ## Privacy Manifest
 
-The SDK ships an Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) inside the `ConvertSDK` target's resources. When you include `ConvertSDK`, the privacy manifest is bundled automatically — you do not need to copy any entries into your own manifest for the SDK's declared API usage.
+The SDK ships an Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) inside the `ConvertSwiftSDK` target's resources. When you include `ConvertSwiftSDK`, the privacy manifest is bundled automatically — you do not need to copy any entries into your own manifest for the SDK's declared API usage.
 
 See [Apple Privacy Manifest](https://github.com/convertcom/ios-sdk/wiki/AppPrivacy) for the full declared-use details.
 
@@ -80,7 +80,7 @@ The SDK requires no `NSUsageDescription` entries and requests no runtime permiss
 After adding the dependency and initializing the SDK (see [Initialization](https://github.com/convertcom/ios-sdk/wiki/Initialization)), set `logLevel: .debug` in `ConvertConfiguration` and watch the Xcode console or the unified log stream:
 
 ```swift
-let sdk = ConvertSDK(configuration: ConvertConfiguration(
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(
     sdkKey: "your-sdk-key",
     logLevel: .debug
 ))

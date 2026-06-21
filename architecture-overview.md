@@ -6,7 +6,7 @@ The Convert Fullstack SDK is built as a set of specialized modules (called "Mana
 
 ```mermaid
 flowchart TD
-    A0["ConvertSDK / Core"]
+    A0["ConvertSwiftSDK / Core"]
     A1["Context"]
     A2["DataManager"]
     A3["RuleManager"]
@@ -39,7 +39,7 @@ flowchart TD
 
 ## The Orchestra Conductor Analogy
 
-Think of the `ConvertSDK / Core` as the **conductor of an orchestra**. It's the main starting point you interact with when you first use the SDK.
+Think of the `ConvertSwiftSDK / Core` as the **conductor of an orchestra**. It's the main starting point you interact with when you first use the SDK.
 
 Just like a conductor:
 
@@ -52,7 +52,7 @@ Just like a conductor:
 
 | Module | Role | Analogy |
 |--------|------|---------|
-| **ConvertSDK / Core** | Entry point. Initializes the SDK, creates managers, fetches config, provides `createContext()`. | Orchestra conductor |
+| **ConvertSwiftSDK / Core** | Entry point. Initializes the SDK, creates managers, fetches config, provides `createContext()`. | Orchestra conductor |
 | **Context** | Represents a single visitor's session. Runs experiments, features, and tracks conversions for that visitor. | A visitor's personal guide |
 | **DataManager** | Central data store. Holds project config, coordinates bucketing, caches visitor decisions. | Librarian |
 | **ExperienceManager** | Retrieves A/B test details and variation assignments for a visitor. | A/B test director |
@@ -76,7 +76,7 @@ When the SDK is initialized, this sequence unfolds:
 ```mermaid
 sequenceDiagram
     participant UserCode as Your Code
-    participant SDK as ConvertSDK
+    participant SDK as ConvertSwiftSDK
     participant ApiMgr as ApiManager
     participant DataMgr as DataManager
     participant EventMgr as EventManager
@@ -98,14 +98,14 @@ While the architecture is identical across SDKs, there are platform-specific ada
 
 | Aspect | JavaScript SDK | PHP SDK | iOS SDK |
 |--------|---------------|---------|---------|
-| **Initialization** | `new ConvertSDK(config)` — async, use `onReady()` Promise | `ConvertSDK::create($config)` — synchronous, returns ready instance | `ConvertSDK(configuration:)` — non-blocking `init`; `await sdk.ready()` suspends until config loads |
+| **Initialization** | `new ConvertSwiftSDK(config)` — async, use `onReady()` Promise | `ConvertSwiftSDK::create($config)` — synchronous, returns ready instance | `ConvertSwiftSDK(configuration:)` — non-blocking `init`; `await sdk.ready()` suspends until config loads |
 | **Config Refresh** | `setTimeout` for periodic background re-fetch | PSR-16 cache TTL handles staleness | `ConfigRefreshScheduler` driven by `Task.sleep` interval; background `URLSession` for durable delivery |
 | **HTTP Client** | Built-in fetch/XMLHttpRequest | PSR-18 HTTP client (auto-discovered) | `URLSession` (Foundation); background `URLSession` for out-of-process event upload |
 | **Event Queue Flush** | Timer-based batching | `register_shutdown_function` (auto-flush on script end) | Timer-based batching via `Task.sleep`; persists queue to disk on app background, flushes on foreground |
 | **Data Persistence** | Optional custom DataStore interface | PSR-16 cache (dual-purpose: config + visitor data) | Keychain (visitor ID) + `UserDefaults` mirror + coordinated file stores (config cache, event queue) |
 | **Logging** | Built-in LogManager | PSR-3 logger integration | `Logger` port (protocol); production default is `NoopLogger`; injectable for tests |
 | **Concurrency** | Promises / async-await | Synchronous (PHP request lifecycle) | Swift actors + `async/await`; all shared mutable state is actor-isolated |
-| **Distribution** | npm (`@convertcom/js-sdk`) | Composer (`convertcom/convertcom-php-sdk`) | Swift Package Manager (`ConvertSDKCore` + `ConvertSDK` targets) or CocoaPods |
+| **Distribution** | npm (`@convertcom/js-sdk`) | Composer (`convertcom/convertcom-php-sdk`) | Swift Package Manager (`ConvertSwiftSDKCore` + `ConvertSwiftSDK` targets) or CocoaPods |
 
 ## Next Steps
 

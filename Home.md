@@ -6,7 +6,7 @@ The Convert iOS SDK brings **A/B testing**, **feature flags**, and **personaliza
 
 ```mermaid
 flowchart TD
-    A0["ConvertSDK (init)"]
+    A0["ConvertSwiftSDK (init)"]
     A1["ConvertContext"]
     A2["ConfigStore / DataManager"]
     A3["RuleManager"]
@@ -35,7 +35,7 @@ flowchart TD
 
 The iOS SDK shares the same bucketing algorithm as the [JavaScript SDK](https://github.com/convertcom/javascript-sdk/wiki), so variation assignment is deterministic and identical across SDKs. It is adapted for the Swift/Apple runtime:
 
-- **Initializer, not builder** — `ConvertSDK(configuration: ConvertConfiguration(sdkKey: "..."))` replaces the Android `builder(context).build()` pattern. `ready() async throws` gates your first decision call instead of an `onReady { }` callback (a callback overload exists for UIKit-style call sites).
+- **Initializer, not builder** — `ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "..."))` replaces the Android `builder(context).build()` pattern. `ready() async throws` gates your first decision call instead of an `onReady { }` callback (a callback overload exists for UIKit-style call sites).
 - **Swift concurrency** — Config fetch, event flush, and all SDK state are actor-isolated. Every public API is `async`; completion-handler twins are provided for non-async call sites.
 - **Apple platform adapters** — `URLSession` for HTTP, Keychain for visitor-ID persistence, `UserDefaults` as a mirror, a coordinated file store for the offline event queue, and a background `URLSession` for post-suspension delivery.
 - **Offline-safe by design** — Events queue durably to disk and flush via a background `URLSession` with background task support; a lifecycle observer triggers persist-on-background and flush-on-foreground.
