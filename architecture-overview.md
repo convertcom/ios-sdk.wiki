@@ -6,7 +6,7 @@ The Convert Fullstack SDK is built as a set of specialized modules (called "Mana
 
 ```mermaid
 flowchart TD
-    A0["ConvertSwiftSDK / Core"]
+    A0["ConvertSDK / Core"]
     A1["Context"]
     A2["DataManager"]
     A3["RuleManager"]
@@ -39,7 +39,7 @@ flowchart TD
 
 ## The Orchestra Conductor Analogy
 
-Think of the `ConvertSwiftSDK / Core` as the **conductor of an orchestra**. It's the main starting point you interact with when you first use the SDK.
+Think of the `ConvertSDK / Core` as the **conductor of an orchestra**. It's the main starting point you interact with when you first use the SDK.
 
 Just like a conductor:
 
@@ -52,7 +52,7 @@ Just like a conductor:
 
 | Module | Role | Analogy |
 |--------|------|---------|
-| **ConvertSwiftSDK / Core** | Entry point. Initializes the SDK, creates managers, fetches config, provides `createContext()`. | Orchestra conductor |
+| **ConvertSDK / Core** | Entry point. Initializes the SDK, creates managers, fetches config, provides `createContext()`. | Orchestra conductor |
 | **Context** | Represents a single visitor's session. Runs experiments, features, and tracks conversions for that visitor. | A visitor's personal guide |
 | **DataManager** | Central data store. Holds project config, coordinates bucketing, caches visitor decisions. | Librarian |
 | **ExperienceManager** | Retrieves A/B test details and variation assignments for a visitor. | A/B test director |
@@ -76,7 +76,7 @@ When the SDK is initialized, this sequence unfolds:
 ```mermaid
 sequenceDiagram
     participant UserCode as Your Code
-    participant SDK as ConvertSwiftSDK
+    participant SDK as ConvertSDK
     participant ApiMgr as ApiManager
     participant DataMgr as DataManager
     participant EventMgr as EventManager
@@ -96,16 +96,14 @@ sequenceDiagram
 
 While the architecture is identical across SDKs, there are platform-specific adaptations:
 
-| Aspect | JavaScript SDK | PHP SDK | iOS SDK |
-|--------|---------------|---------|---------|
-| **Initialization** | `new ConvertSwiftSDK(config)` — async, use `onReady()` Promise | `ConvertSwiftSDK::create($config)` — synchronous, returns ready instance | `ConvertSwiftSDK(configuration:)` — non-blocking `init`; `await sdk.ready()` suspends until config loads |
-| **Config Refresh** | `setTimeout` for periodic background re-fetch | PSR-16 cache TTL handles staleness | `ConfigRefreshScheduler` driven by `Task.sleep` interval; background `URLSession` for durable delivery |
-| **HTTP Client** | Built-in fetch/XMLHttpRequest | PSR-18 HTTP client (auto-discovered) | `URLSession` (Foundation); background `URLSession` for out-of-process event upload |
-| **Event Queue Flush** | Timer-based batching | `register_shutdown_function` (auto-flush on script end) | Timer-based batching via `Task.sleep`; persists queue to disk on app background, flushes on foreground |
-| **Data Persistence** | Optional custom DataStore interface | PSR-16 cache (dual-purpose: config + visitor data) | Keychain (visitor ID) + `UserDefaults` mirror + coordinated file stores (config cache, event queue) |
-| **Logging** | Built-in LogManager | PSR-3 logger integration | `Logger` port (protocol); production default is `NoopLogger`; injectable for tests |
-| **Concurrency** | Promises / async-await | Synchronous (PHP request lifecycle) | Swift actors + `async/await`; all shared mutable state is actor-isolated |
-| **Distribution** | npm (`@convertcom/js-sdk`) | Composer (`convertcom/convertcom-php-sdk`) | Swift Package Manager (`ConvertSwiftSDKCore` + `ConvertSwiftSDK` targets) or CocoaPods |
+| Aspect | JavaScript SDK | PHP SDK | Android SDK | Ruby SDK | iOS SDK | Python SDK |
+|--------|---------------|---------|-------------|----------|---------|------------|
+| **Initialization** | `new ConvertSDK(config)` — async, use `onReady()` Promise | `ConvertSDK::create($config)` — synchronous, returns ready instance | `ConvertSDK.builder(context)…build()` — async, use `onReady { }` callback | `ConvertSdk.create(sdk_key:)` — synchronous fetch + install, fires the `ready` event | `ConvertSwiftSDK(configuration:)` — async, `await sdk.ready()` (or a completion-handler overload) | `Core(SDKConfig(…)).initialize()` — synchronous; direct `data` is offline, an `sdk_key` fetches over HTTPS |
+| **Config Refresh** | `setTimeout` for periodic background re-fetch | PSR-16 cache TTL handles staleness | `dataRefreshInterval` timer re-fetches while the app is in the foreground; last-good config cached on disk | Background `data_refresh_interval` timer (default 300s) re-fetches and fires `config.updated`; settable to `nil` (timer off) for Lambda / CLI | `dataRefreshIntervalMs` timer (default 300s) re-fetches in the background; last-good config cached on disk (Application Support) | Opt-in `RefreshConfig` background thread (`interval_seconds`, default 300s, with jitter + exponential backoff) fires `CONFIG_UPDATED`; off entirely when unset (Lambda / CLI) |
+| **HTTP Client** | Built-in fetch/XMLHttpRequest | PSR-18 HTTP client (auto-discovered) | OkHttp | Standard-library `Net::HTTP` (zero runtime deps) | `URLSession` (system framework, no third-party deps) | `httpx` (the only runtime dependency); pluggable via the `Transport` Protocol |
+| **Event Queue Flush** | Timer-based batching | `register_shutdown_function` (auto-flush on script end) | Timer-based batching in the foreground; flush on app background, WorkManager retry for offline events | Timer-based batching (`flush_interval`, default 1s) plus a PID-guarded `at_exit` auto-flush | Timer-based batching (`eventsReleaseIntervalMs`, default 1s); on background the queue flushes and survivors persist to a coordinated on-disk file for a background `URLSession` to deliver | In-process batch queue (`batch_size` auto-release + opt-in `auto_flush_interval_ms` daemon timer) plus a best-effort `atexit` final flush |
+| **Data Persistence** | Optional custom DataStore interface | PSR-16 cache (dual-purpose: config + visitor data) | Built-in: `SharedPreferences` (visitor + sticky state) and app-private files (config cache, offline event queue) | In-memory by default; optional pluggable `store:` (duck-typed `get`/`set`), with a built-in `RedisStore` | Keychain (visitor id, system of record) + app-private coordinated files (config cache + durable offline event queue) | `InMemoryDataStore` by default; pluggable via the `DataStore` Protocol (`data_store` option) |
+| **Logging** | Built-in LogManager | PSR-3 logger integration | Built-in logger with `logLevel(LogLevel)` builder option | Built-in LogManager with the `log_level` option and an optional `sink` | Built-in logger with the `logLevel` option (`LogLevel`, default `.warn`) | Standard-library `logging` via the `convert_sdk` logger namespace |
 
 ## Next Steps
 

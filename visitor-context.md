@@ -1,56 +1,75 @@
 # Visitor Context & Properties
 
-A `ConvertContext` ties all SDK actions to a specific visitor. A unique visitor ID is required for deterministic bucketing — as long as the ID and experience configuration remain the same, bucketing stays consistent. The iOS SDK persists the visitor ID automatically (see [Persistent Datastore](https://github.com/convertcom/ios-sdk/wiki/persistent-datastore) for how this works).
+A `Context` ties all SDK actions to a specific visitor. A unique visitor ID is required for deterministic bucketing -- as long as the ID and experience configuration remain the same, bucketing stays consistent. To ensure consistency even when configuration changes, provide a [persistent DataStore](https://github.com/convertcom/ios-sdk/wiki/persistent-datastore).
 
 ## Creating a User Context
 
 ```swift Swift
-// Auto-generated visitor ID (persisted in Keychain across sessions):
-let ctx = sdk.createContext()
+// Anonymous visitor → auto-generated UUID persisted in the Keychain.
+let anon = sdk.createContext()
 
-// Caller-supplied visitor ID (used verbatim; no store access):
-let ctx = sdk.createContext(visitorId: "user-unique-id")
-
-// With initial visitor attributes for audience and segment evaluation:
-let ctx = sdk.createContext(
+// Explicit visitor ID with initial attributes (scalars only):
+let context = sdk.createContext(
     visitorId: "user-unique-id",
     attributes: ["country": "US", "language": "en"]
 )
 ```
 
-The `visitorId` parameter is optional. When omitted (or `nil`), the SDK resolves a persistent UUID from the Keychain, falling back to a `UserDefaults` mirror and then generating a fresh one. See [Persistent Datastore](https://github.com/convertcom/ios-sdk/wiki/persistent-datastore) for the full resolution precedence.
+The first argument is the visitor's unique ID. The second is an optional object of initial visitor properties used for audience and segment evaluation.
 
-The `attributes` parameter is `[String: Any]`, accepting `String`, `Int`, `Double`, and `Bool` scalar values. Nested objects and arrays are not supported and are silently dropped (logged at DEBUG). These attributes are used in audience and segment evaluation.
+## Bucketing Attributes
+
+Every context method that runs experiences or features accepts an optional attributes object. This table lists all supported properties:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `locationProperties` | object / array | Key-value pairs used for evaluating experience locations |
+| `visitorProperties` | object / array | Key-value pairs used for evaluating experience audiences (overwrites same keys from context creation) |
+| `updateVisitorProperties` | boolean | Whether to permanently update in-memory visitor properties |
+| `enableTracking` | boolean | Whether to track bucketing events immediately (default: `true`) |
+| `environment` | string | Override environment for this call |
+| `typeCasting` | boolean | Auto-convert feature variable values to the variable's defined type (default: `true`) |
+| `experienceKeys` | string[] | Limit feature evaluation to specific experiences only |
+
+```swift Swift
+// iOS has no per-call attributes argument (runExperience takes only `enableTracking`),
+// and attributes are immutable for a context's lifetime. Set them once at creation:
+let context = sdk.createContext(visitorId: "user-unique-id", attributes: ["plan": "pro"])
+let variation = await context.runExperience("experience-key")
+```
+
+## Visitor Properties
+
+Visitor properties are key-value pairs used in audience evaluation and segment matching. They can be set at context creation, updated later, or passed inline with any experience/feature call.
+
+### Update Visitor Properties
+
+Permanently merges new properties into the visitor's existing properties.
+
+### Inline Update
+
+Visitor properties can also be updated inline when calling any experience or feature method by setting `updateVisitorProperties` to `true` in the attributes:
+
+> The Ruby SDK has no inline `updateVisitorProperties` flag — pass per-call visitor properties for matching only, and call `update_visitor_properties` (above) when you want them persisted.
+
+> The iOS SDK has no mutable visitor-property API — attributes are fixed when the context is created (immutable for its lifetime). To change them, create a new context with the new `attributes`.
+
+## Custom Segments
+
+Custom segments represent audiences of type `segmentation`. Use `runCustomSegments` to evaluate segment rules against the current visitor context.
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `visitorId` | `String?` | No | The visitor's unique ID. When `nil`, a persistent UUID is resolved from the Keychain |
-| `attributes` | `[String: Any]?` | No | Initial visitor attributes for audience and segment evaluation |
+| segmentKeys | string[] | Yes | List of segment keys to evaluate |
+| attributes | object / array | No | Key-value pairs used for segment matching (PHP wraps these under a `ruleData` key) |
 
-**Returns:** `ConvertContext` — a visitor-scoped handle for running experiences, features, and tracking conversions.
-
-## Visitor Attributes
-
-Visitor attributes are key-value pairs used in audience evaluation. They are set at context creation and are immutable for the lifetime of a `ConvertContext`. To supply different attributes for a new session, create a new context.
-
-```swift Swift
-let ctx = sdk.createContext(
-    visitorId: "user-unique-id",
-    attributes: [
-        "country": "US",
-        "plan": "pro",
-        "accountAge": 365,
-    ]
-)
-```
-
-The `visitorId` is resolved at context creation and never changes. Bucketing is always deterministic for the same `(visitorId, experience)` pair.
+In Fullstack projects, segments do not persist unless you provide a [DataStore](https://github.com/convertcom/ios-sdk/wiki/persistent-datastore). See the [segments concept](https://github.com/convertcom/ios-sdk/wiki/segments) for more detail on how segmentation works.
 
 ## Default Segments
 
-Default segments are used for Convert reporting. Call `setDefaultSegments` to record the visitor's recognized segment values. Only the following keys are included in Convert Reports:
+Default segments are used for Convert reporting. Use `setDefaultSegments` to permanently update the visitor's default segments. Only the following properties are included in Convert Reports:
 
 - `browser`
 - `devices`
@@ -60,52 +79,43 @@ Default segments are used for Convert reporting. Call `setDefaultSegments` to re
 - `country`
 
 ```swift Swift
-await ctx.setDefaultSegments([
+// Six recognised keys: browser, devices, source, campaign, visitorType, country.
+// Each call merges over existing segments; unknown keys are WARN-logged and ignored.
+await context.setDefaultSegments([
     "country": "US",
-    "browser": "safari",
-    "devices": "mobile",
-    "visitorType": "returning",
+    "browser": "chrome",
+    "devices": "desktop",
 ])
 ```
 
-Unrecognized keys are ignored with a `[WARN]` log line. `setDefaultSegments` is `async` but never throws (AOD-6 — the SDK's always-on degradation contract).
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| segments | object / array | Yes | Key-value pairs merged with the initial visitor properties |
+
+## Config Entity Lookup
+
+You can look up any entity in the project configuration by its key or numeric ID.
+
+### Get Entity by Key
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| segments | `[String: String]` | Yes | Key-value pairs for the six recognized reporting fields |
+| key | string | Yes | Entity key |
+| entityType | EntityType / string | Yes | One of: `AUDIENCE`, `LOCATION`, `SEGMENT`, `FEATURE`, `GOAL`, `EXPERIENCE`, `VARIATION` |
 
-Default segments are persisted in the SDK's decision store and overlaid onto the audience rule attribute map on each `runExperience` / `runExperiences` / `runFeature` / `runFeatures` call. Explicit `createContext` attributes take precedence on key collision.
-
-## Custom Segments
-
-Custom segments represent audiences of type `segmentation`. Use `setCustomSegments` to append segment identifiers for the visitor:
-
-```swift Swift
-await ctx.setCustomSegments(["vip", "beta-tester"])
-```
-
-Custom segment IDs are appended to the visitor's existing set. The backend owns deduplication.
+### Get Entity by ID
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| segmentIds | `[String]` | Yes | Custom segment identifiers to append |
+| id | number / string | Yes | Entity numeric ID (PHP passes it as a string) |
+| entityType | EntityType / string | Yes | Same values as `getConfigEntity` above |
 
-Both `setDefaultSegments` and `setCustomSegments` fire the `SystemEvent.segments` bus event once with the updated `Segments` payload, so any `sdk.on(.segments)` subscriber is notified.
+Both methods return the matching entity object (or array in PHP), or `null` if not found.
 
-## Completion-Handler Overloads
-
-The segment methods are `async`. For UIKit callers that prefer a callback style, wrap them in a `Task`:
-
-```swift Swift
-Task {
-    await ctx.setDefaultSegments(["country": "US", "browser": "safari"])
-}
-```
-
-## Context Isolation
-
-Each call to `sdk.createContext(...)` returns an independent `ConvertContext`. However, all contexts created from the same SDK share a single `DecisionStore`, so sticky variation assignments, goal deduplication, and segment state converge on the same in-memory and on-disk store.
+> The Ruby SDK resolves config entities by **key** only (`get_config_entity(key, entity_type)` with `entity_type` one of `:experience`, `:feature`, `:goal`); it has no by-ID variant.

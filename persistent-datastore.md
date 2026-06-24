@@ -1,91 +1,60 @@
-# Persistent Datastore
+# Persistent DataStore
 
-The iOS SDK persists all visitor state automatically using platform-native storage. Unlike the JavaScript and PHP SDKs, there is no `DataStore` interface to implement — the persistence layer is built in and requires no configuration.
+By default, the SDK keeps bucketing decisions in memory only. This means each new session (JavaScript) or HTTP request (PHP) recalculates which variation a visitor sees. While the [MurmurHash algorithm](https://en.wikipedia.org/wiki/MurmurHash) ensures deterministic bucketing for the same visitor ID and configuration, changes to experience settings (adding/removing variations, adjusting traffic allocation) can shift a returning visitor to a different variation.
 
-## What the SDK Persists
+A persistent DataStore solves this by saving bucketing decisions to durable storage. Once a visitor is bucketed, subsequent sessions or requests read the stored assignment instead of recalculating it, keeping the visitor's experience consistent even when the project configuration changes.
 
-| Data | Storage | Implementation |
-|------|---------|----------------|
-| Visitor ID | Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`) + `UserDefaults` mirror | `KeychainSecureStore` + `UserDefaultsKeyValueStore` |
-| Sticky bucketing decisions, goal deduplication, segments | App-private file (`ApplicationSupportFileStore` via `CoordinatedFileStore`) | Decision store under `Application Support/com.convertexperiments.sdk/` |
-| Config cache | App-private file (atomic write via `NSFileCoordinator`) | `CoordinatedFileStore` at `Application Support/com.convertexperiments.sdk/config-<key>.json` |
-| Pending tracking event queue | App-private file (atomic write via `NSFileCoordinator`) | `CoordinatedFileEventQueueStore` at `Application Support/com.convertexperiments.sdk/event-queue.json` |
+Persistence also enables cross-request conversion attribution in PHP. For example, a visitor bucketed on page 1 can have a purchase tracked on page 3 and the SDK will correctly link the conversion to the original variation.
 
-## Visitor ID Persistence
+> **Android:** the Android SDK persists sticky bucketing decisions and visitor state automatically in app-private storage (`SharedPreferences` plus on-disk config/event files) — there is no DataStore interface to implement. The rest of this guide applies to the JavaScript, PHP, and Ruby SDKs.
 
-The visitor ID is the foundation of deterministic bucketing. The SDK resolves it at context creation using the following precedence:
+## The DataStore Interface
 
-1. **Explicit caller-supplied ID** — if you pass `visitorId` to `createContext(visitorId:)`, it is used verbatim with no store access at all.
-2. **Keychain** — a `kSecClassGenericPassword` item under the service `com.convert.sdk`, readable after first unlock post-reboot. The `ThisDeviceOnly` access constraint keeps the value off iCloud Keychain so it never syncs to other devices.
-3. **`UserDefaults` mirror** — a fallback for environments where the Keychain is unavailable (e.g. CI runners without the entitlement). When the mirror contains a value but the Keychain does not, the mirror value is returned AND backfilled into the Keychain so both stores converge.
-4. **Fresh UUID** — when neither store holds a value, `UUID().uuidString` is generated, written to both stores, and returned.
+The JavaScript, PHP, and Ruby SDKs expect a DataStore with two methods:
 
-This means the same visitor is consistently identified across app launches, app updates, and even app reinstalls (Keychain entries survive reinstall on iOS when the `ThisDeviceOnly` constraint is used, because the device's Secure Enclave key remains stable).
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `get` | `get(key): value` | Retrieve a value by key. When called without a key (JS only), return all stored data. |
+| `set` | `set(key, value): void` | Store a value under the given key. |
 
-> **Note:** The SDK does not use `IDFA` or `IDFV` for visitor identification. The Keychain UUID is fully under your control and requires no privacy-tracking permission.
+In the JavaScript SDK, you pass any object implementing these two methods via the `dataStore` configuration option.
 
-```swift Swift
-// Auto-resolved persistent UUID (no IDFA/IDFV):
-let ctx = sdk.createContext()
-print(ctx.visitorId)   // e.g. "550E8400-E29B-41D4-A716-446655440000"
+In the PHP SDK, the DataStore defaults to the PSR-16 `CacheInterface` provided via the `cache` option. This cache serves a dual purpose: it stores both the fetched project configuration (with a TTL controlled by `dataRefreshInterval`) and visitor bucketing data. You can optionally pass a separate `dataStore` to decouple visitor data from config caching.
 
-// Explicit ID — returned verbatim, Keychain not consulted:
-let ctx = sdk.createContext(visitorId: "authenticated-user-id")
-```
+In the Ruby SDK, pass any object responding to `get(key)` / `set(key, value)` via the `store:` seam on `ConvertSdk.create`. The default is an in-process `MemoryStore`; a production-ready `ConvertSdk::Stores::RedisStore` ships in the box for sharing state across a Puma cluster, a Sidekiq fleet, or Lambda invocations.
 
-## Sticky Bucketing Decisions
+In the Python SDK, pass any object satisfying the `@runtime_checkable` `DataStore` Protocol via the `data_store` field on `SDKConfig`. The Protocol is slightly richer — **four** duck-typed methods: `get(key)`, `set(key, value, ttl=None)`, `has(key)`, and `delete(key)`. The default is the in-process `InMemoryDataStore`; no Redis store ships in the box, so for sharing state across a gunicorn/uvicorn fleet, Celery workers, or Lambda invocations you supply your own Redis- or DB-backed implementation of the Protocol.
 
-Once a visitor is bucketed into a variation, that assignment is written to an on-disk file under Application Support. On subsequent runs, the stored decision is read back before any bucketing calculation, so the visitor always sees the same variation even if experience traffic allocation changes.
+## Implementing a Custom DataStore
 
-This happens automatically — no `DataStore` or cache configuration is needed.
+The JavaScript example above uses an in-memory object for illustration. In production, replace the backing store with Redis, a database, or any persistent layer appropriate for your environment. For Cloudflare Workers, use the `KVDataStore` from `@convertcom/js-sdk-cloudflare`.
 
-## Config Cache
+The PHP example uses Symfony's Redis adapter wrapped in a PSR-16 interface. Any PSR-16 implementation works -- Memcached, filesystem, database, or a custom adapter.
 
-The SDK caches the fetched project configuration to disk (`config-<sdkKey>.json` in Application Support). On startup, the cached config is loaded first, making the SDK ready immediately even before a live fetch completes. The cache is replaced atomically (via `NSFileCoordinator` + `.atomic` write option) so a partial write is never observable.
+### Using Memcached (PHP)
 
-## Event Queue Persistence
+### Separating Config Cache from Visitor Store (PHP)
 
-Pending tracking events are persisted to `event-queue.json` in Application Support before the app is backgrounded or terminated. On the next launch, any previously queued events are recovered and delivered. File operations use `NSFileCoordinator` for forward-compatible cross-process coordination (for future App Group support).
+If you need a different storage backend for visitor data than for config caching, pass the `dataStore` option separately:
 
-If the event queue file is found corrupted on load, the SDK discards it with a `[WARN]` log line and starts with an empty queue — it never crashes on bad bytes.
+When `dataStore` is provided, it takes precedence over `cache` for visitor data.
 
-## No Custom DataStore Interface
+## Configuring the DataStore at Initialization
 
-The Android and iOS SDKs handle persistence automatically. Unlike the JavaScript and PHP SDKs, there is **no** `DataStore` protocol or interface for you to implement. Persistence is a built-in, zero-configuration capability.
+Pass the DataStore when creating the SDK instance:
 
-If you need to observe visitor state for your own analytics or debugging, subscribe to the system events the SDK fires:
+## Visitor ID Continuity (PHP)
 
-```swift Swift
-let token = await sdk.on(.bucketing) { payload in
-    // fired when a visitor is bucketed
-}
-let token = await sdk.on(.conversion) { payload in
-    // fired when a conversion is tracked
-}
-```
+The SDK identifies visitors by the `$visitorId` you pass to `createContext()`. You are responsible for providing the same ID across requests. Common approaches:
 
-See the [Event System](https://github.com/convertcom/ios-sdk/wiki/event-system) guide for the full list of system events.
+- **Session ID** -- `session_id()` (works for web apps with PHP sessions)
+- **Cookie** -- a persistent cookie with a unique visitor token
+- **Authenticated user ID** -- for logged-in users
 
-## Visitor ID Continuity
+## How It Works Internally
 
-The SDK maintains visitor ID continuity automatically via the Keychain. For authenticated users, you can supply your own stable identifier to ensure cross-device and cross-session consistency:
+Without a DataStore, bucketing decisions live only in memory. With a DataStore, the SDK reads from and writes to it via a `DataStoreManager` wrapper. On each bucketing call the SDK checks the DataStore first; if a stored decision exists for that visitor and experience, it is returned directly. Otherwise, the SDK calculates a new bucketing decision and writes it to the DataStore for future use.
 
-```swift Swift
-// Logged-in user: pass your own stable ID
-let ctx = sdk.createContext(visitorId: currentUser.id)
+In PHP, the default in-memory `ArrayCache` is replaced on each request, so bucketing is recalculated every time. Swapping in a persistent PSR-16 cache (Redis, Memcached, etc.) makes the first request calculate and store the decision, while subsequent requests for the same visitor read it from the cache and skip the computation.
 
-// Anonymous user: let the SDK manage the persistent UUID
-let ctx = sdk.createContext()
-```
-
-For anonymous-to-authenticated migration (a user who browsed anonymously, then logged in), you manage the transition by creating a new context with the authenticated ID. The two contexts are tracked separately; combining their histories is a product decision outside the SDK's scope.
-
-## Storage Locations
-
-All SDK files are stored in the app's private Application Support directory — never in the shared Documents directory, the temp directory, or iCloud Drive. The `com.convertexperiments.sdk` namespace prevents collisions with other app data.
-
-| File | Path |
-|------|------|
-| Config cache | `{AppSupport}/com.convertexperiments.sdk/config-{sanitizedKey}.json` |
-| Event queue | `{AppSupport}/com.convertexperiments.sdk/event-queue.json` |
-| Decision store | `{AppSupport}/com.convertexperiments.sdk/` (directory) |
+See the SDK configuration options ([JS](https://github.com/convertcom/javascript-sdk/wiki/Configuration) | [PHP](https://github.com/convertcom/php-sdk/wiki/Configuration)) for the full list of initialization parameters, and the [visitor context guide](https://github.com/convertcom/ios-sdk/wiki/visitor-context) for details on creating and managing visitor contexts.

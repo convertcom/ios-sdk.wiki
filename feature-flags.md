@@ -38,20 +38,21 @@ Let's check if a visitor should get the "Dark Mode" feature. Assume the feature 
 
 2.  **Check if the Feature is Enabled:** Call `isFeatureEnabled` on the context, passing the feature key (e.g., `'dark-mode'`). This returns a simple boolean: `true` if the feature should be active for this visitor, `false` otherwise.
 
-3.  **Getting Feature Details (including variables):** If you need more than just on/off, like configuration values, call `runFeature` on the context, passing the feature key. The visitor's attributes are provided at context creation time (passed to `createContext(visitorId:attributes:)`) and are used for all targeting rule evaluation.
+3.  **Getting Feature Details (including variables):** If you need more than just on/off, like configuration values, call `runFeature` on the context, passing the feature key and optionally a set of bucketing attributes (visitor properties, location properties, etc.). The attributes are important if your feature targeting rules depend on them (like "only enable for users in Canada").
 
-    The call returns a `Feature` object with the following properties:
+    The call returns a `BucketedFeature` object with the following properties:
 
-    | Property    | Description                                                    |
-    |-------------|----------------------------------------------------------------|
-    | `id`        | The feature's unique ID                                        |
-    | `key`       | The feature's key (e.g., `"dark-mode"`)                       |
-    | `status`    | `.enabled` or `.disabled` (`FeatureStatus` enum)               |
-    | `variables` | Dictionary of feature variables keyed by name (when enabled)   |
+    | Property       | Description                                                    |
+    |----------------|----------------------------------------------------------------|
+    | `featureId`    | The feature's unique ID                                        |
+    | `featureKey`   | The feature's key (e.g., `'dark-mode'`)                       |
+    | `status`       | Either `enabled` or `disabled`                                 |
+    | `variables`    | Key-value pairs of feature variables (when enabled)            |
+    | `experienceKey`| The key of the experience that enabled this feature (when enabled) |
 
-    If **enabled**, the result contains `status: .enabled` and a `variables` dictionary (e.g., `["themeColor": .string("#111"), "fontSize": .integer(16)]`).
+    If **enabled**, the result contains `status: enabled` and a `variables` map (e.g., `{ themeColor: '#111', fontSize: '16px' }`).
 
-    If **disabled**, the result contains `status: .disabled` and an empty `variables` dictionary. Use `Feature.disabled(key:)` as the canonical "off" value.
+    If **disabled**, the result contains `status: disabled`.
 
 ## Under the Hood: How `runFeature` (and `isFeatureEnabled`) Works
 
@@ -68,7 +69,7 @@ How does the SDK decide if 'dark-mode' is enabled for 'user123'? It's a bit diff
     *   **Feature Enabled?** It checks if the variation's `changes` explicitly list the 'dark-mode' feature (`feature_id`) as a `FULLSTACK_FEATURE` change type.
     *   **Collect Results:** If it finds *any* variation (across all checked experiences) that enables 'dark-mode' for 'user123', it gathers the feature details (key, status='enabled', variables).
 6.  **Return Result:** `runFeatures` returns a list of enabled features. `runFeature` picks the relevant one ('dark-mode') from this list. If 'dark-mode' wasn't found in any enabled variation's changes, it returns the disabled status object.
-7.  **Context Returns:** The `Context` returns the final `Feature` value to your code.
+7.  **Context Returns:** The `Context` returns the final `BucketedFeature` object to your code.
 
 Here's a simplified diagram:
 
@@ -101,12 +102,12 @@ sequenceDiagram
         Note over FeatureMgr: Inspect VarA's changes. Does it enable 'dark-mode'?
     end
     alt 'dark-mode' was enabled by some variation
-        FeatureMgr-->>Context: Return Feature (status: 'enabled', variables: {...})
+        FeatureMgr-->>Context: Return BucketedFeature (status: 'enabled', variables: {...})
     else 'dark-mode' was not enabled
-        FeatureMgr-->>Context: Return Feature (status: 'disabled')
+        FeatureMgr-->>Context: Return BucketedFeature (status: 'disabled')
     end
     deactivate FeatureMgr
-    Context-->>YourCode: Return Feature object
+    Context-->>YourCode: Return BucketedFeature object
     deactivate Context
 ```
 
@@ -134,7 +135,7 @@ This is where the core feature flag evaluation happens:
 2.  It loops through each experience and calls the DataManager's `getBucketing` to see which variation the visitor gets (if any).
 3.  Crucially, it inspects the `changes` array within each bucketed variation.
 4.  If a change is of type `FULLSTACK_FEATURE`, it extracts the `feature_id` and checks if it matches the desired feature (if filtering).
-5.  If it's a match, it builds a `Feature` result with `status: .enabled` and extracts any `variables`.
+5.  If it's a match, it builds a `BucketedFeature` result with `status: enabled` and extracts any `variables`.
 6.  When no feature filter is provided, it also adds all remaining declared features with a `disabled` status, giving you the complete picture.
 7.  It returns an array containing all the features found to be enabled for this visitor based on their bucketing outcomes.
 
@@ -146,7 +147,7 @@ Key takeaways:
 
 1.  What feature flags are and why `FeatureManager` is useful.
 2.  How to use `isFeatureEnabled` on the context for a simple on/off check.
-3.  How to use `runFeature` on the context to get the feature's status and variables as a `Feature` object.
+3.  How to use `runFeature` on the context to get the feature's status and variables as a `BucketedFeature` object.
 4.  That `FeatureManager` works by checking the results of visitor bucketing across relevant experiences (via the [DataManager](https://github.com/convertcom/ios-sdk/wiki/data-management)) to see if any variation enables the target feature.
 
 Throughout the last few concepts, we've seen the [ExperienceManager](https://github.com/convertcom/ios-sdk/wiki/experiences-and-variations) and `FeatureManager` constantly relying on another component to get experiment data, check rules, and perform bucketing. This central component is the [DataManager](https://github.com/convertcom/ios-sdk/wiki/data-management).

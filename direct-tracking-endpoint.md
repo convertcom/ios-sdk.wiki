@@ -33,8 +33,6 @@ MyApp/2.5 ConvertAgent/1.0 (production)
 
 The trailing slash in `ConvertAgent/` is required — bare `ConvertAgent` without a version token does **not** qualify. This prevents accidental matches against unrelated clients that happen to include the word in their User-Agent.
 
-> **iOS SDK note:** `URLSessionHTTPClient` stamps `User-Agent: ConvertAgent/<sdkVersion>` on **every** outbound request — config fetch and event delivery alike — overwriting any caller-supplied value. When using the iOS SDK you never need to think about this header.
-
 ## Endpoint shape
 
 Send a `POST` request to:
@@ -71,37 +69,6 @@ Refer to the API Reference for the full schema, optional fields, and response co
 ## Examples
 
 A minimal bucketing event posted with the required User-Agent:
-
-```swift Swift (URLSession)
-import Foundation
-
-let sdkKey = "your-sdk-key"
-let payload: [String: Any] = [
-    "accountId": accountId,
-    "projectId": projectId,
-    "visitors": [
-        [
-            "visitorId": visitorId,
-            "events": [
-                [
-                    "eventType": "bucketing",
-                    "data": ["experienceId": experienceId, "variationId": variationId]
-                ]
-            ]
-        ]
-    ]
-]
-
-var request = URLRequest(url: URL(string: "https://metrics.convertexperiments.com/v1/track/\(sdkKey)")!)
-request.httpMethod = "POST"
-request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-request.setValue("ConvertAgent/1.0", forHTTPHeaderField: "User-Agent") // required — see above
-request.setValue("Bearer \(sdkKeySecret)", forHTTPHeaderField: "Authorization")
-request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-
-let (_, response) = try await URLSession.shared.data(for: request)
-// inspect (response as? HTTPURLResponse)?.statusCode if you need delivery confirmation
-```
 
 ```bash curl
 curl -X POST "https://metrics.convertexperiments.com/v1/track/${SDK_KEY}" \

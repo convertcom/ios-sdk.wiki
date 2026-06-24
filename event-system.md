@@ -6,173 +6,184 @@ But how do different parts *inside* the SDK talk to each other? For example, whe
 
 ## The Problem: Internal Announcements
 
-Imagine a large office building (the SDK). Different departments (the Managers like [DataManager](https://github.com/convertcom/ios-sdk/wiki/data-management), `ConfigFetchService`, etc.) are working on their tasks. When one department finishes something important, how do they notify other departments that might need to know?
+Imagine a large office building (the SDK). Different departments (the Managers like [DataManager](https://github.com/convertcom/ios-sdk/wiki/data-management), [ApiManager](https://github.com/convertcom/ios-sdk/wiki/api-communication), etc.) are working on their tasks. When one department finishes something important, how do they notify other departments that might need to know?
 
-*   The Mail Room (`ConfigFetchService`) receives a big package (the project configuration). How does it announce this arrival?
-*   The Decision Desk (`BucketingManager`) assigns someone to a specific project (buckets a visitor). How can external code know about this decision to record it?
-*   The Front Desk (`ConvertSwiftSDK`) needs to know when the *entire* office is officially open for business (SDK is initialized and ready).
+*   The Mail Room ([ApiManager](https://github.com/convertcom/ios-sdk/wiki/api-communication)) receives a big package (the project configuration). How does it announce this arrival?
+*   The Decision Desk ([BucketingManager](https://github.com/convertcom/ios-sdk/wiki/bucketing-algorithm)) assigns someone to a specific project (buckets a visitor). How can the Logging Department know about this decision to record it?
+*   The Front Desk ([Core](https://github.com/convertcom/ios-sdk/wiki/how-convert-works)) needs to know when the *entire* office is officially open for business (SDK is initialized and ready).
 
 They need a structured way to make announcements and for interested departments to listen to those announcements.
 
-## What is `EventBus`? The Office Intercom System
+## What is `EventManager`? The Office Intercom System
 
-Meet the `EventBus`! Think of it as the **internal intercom or announcement system** for the Convert SDK. It allows different parts of the SDK to broadcast messages (events) and other parts (or even you, the developer) to listen for specific messages.
-
-It is implemented as a **Swift `actor`** (`public actor EventBus`) so its subscriber table is actor-isolated — concurrent `on`/`off`/`fire` calls are race-free with no manual locks (AR12 — "all shared mutable state lives in a Swift actor").
+Meet the `EventManager`! Think of it as the **internal intercom or announcement system** for the Convert SDK. It allows different parts of the SDK to broadcast messages (events) and other parts (or even you, the developer) to listen for specific messages.
 
 It works on a simple **Publish/Subscribe** (or "Pub/Sub") model:
 
-1.  **Publishing (Firing Events):** When something significant happens, a component calls `eventBus.fire(_:payload:)` with a `SystemEvent` case. This is like making an announcement over the intercom. For example:
-    *   `ConfigStore` fires `.ready` when initialization is complete.
-    *   `ConfigStore` fires `.configUpdated` when new configuration data is fetched.
-    *   `ExperienceManager` fires `.bucketing` when a visitor is assigned to a variation.
-    *   `ConvertContext` fires `.conversion` when `trackConversion` is called.
+1.  **Publishing (Firing Events):** When something significant happens, a component uses the `EventManager` to `fire` an event. This is like making an announcement over the intercom. For example:
+    *   The `Core` fires the `Ready` event when initialization is complete.
+    *   The `Core` fires `ConfigUpdated` when new configuration data is fetched.
+    *   The [Context](https://github.com/convertcom/ios-sdk/wiki/visitor-context) fires `Bucketing` when a visitor is assigned to a variation.
+    *   The [Context](https://github.com/convertcom/ios-sdk/wiki/visitor-context) fires `Conversion` when `trackConversion` is called.
 
-2.  **Subscribing (Listening with `on`):** External code (or other components) registers interest in specific events using `sdk.on(_:callback:)`. When that event fires, the listener's callback is executed as a `@MainActor` task.
+2.  **Subscribing (Listening with `on`):** Other components (or your code) can register interest in specific events using the `on` method. When that event fires, the listener's callback function is executed.
 
 This system allows different parts of the SDK to communicate and react to happenings without being tightly coupled or needing direct references to each other.
 
 ## How it's Used
 
-**1. Awaiting Readiness (`sdk.ready()`):**
+**1. The `onReady()` Convenience Method:**
 
-The most common way you'll interact with the event system is via `sdk.ready()`.
+The most common way you'll interact with the `EventManager`'s work is indirectly, through the SDK's `onReady()` method (see [Core](https://github.com/convertcom/ios-sdk/wiki/how-convert-works)).
 
-When you create a `ConvertSwiftSDK` instance, initialization starts in a detached `Task`. Once the first config load resolves, `ConfigStore.setConfig(_:)` fires `.ready` via the shared `EventBus`, and resumes all `waitForReady()` continuations. Calling `try await sdk.ready()` suspends on a `CheckedContinuation` that is resumed by this exact signal.
+When you create an SDK instance, it starts initializing. Once the initial configuration data is fetched and processed, the `Core` module uses the `EventManager` to fire the `Ready` event. The `onReady()` method had previously set up a listener for this specific event. When the `Ready` event is fired, the listener's callback runs, which resolves the readiness signal, allowing your application code to proceed.
 
 **2. Subscribing to SDK Events:**
 
-You can listen for events by calling `on` on the SDK instance:
+You can listen for internal events by calling `on(eventName, callbackFunction)` on the SDK instance (which wraps the EventManager's `on` method).
 
-```swift
-let token = await sdk.on(.bucketing) { payload in
-    if case let .bucketing(info) = payload {
-        print("Bucketed visitor \(info.visitorId) into variation \(info.variationId)")
-    }
-}
-// Later, cancel the subscription:
-await sdk.off(token)
-```
+*   The first argument is the event name, typically from the `SystemEvents` enumeration.
+*   The second argument is a callback function that receives event-related data and potentially an error object.
+*   When the event fires, all registered callbacks for that event are executed.
 
-*   `on(_:callback:)` returns an `EventListenerToken` (an opaque `Sendable` wrapper around a `UUID`). Pass it to `off(_:)` to cancel.
-*   The callback receives an `EventPayloadValue` enum — a typed payload carrying structured data for that specific event.
-*   Each callback is dispatched as an independent `@MainActor` task (fire-and-forget), so callers on any actor or thread can subscribe without blocking.
+For example, you can subscribe to the `Bucketing` event to be notified whenever a visitor is assigned to a variation, or subscribe to the `Conversion` event to react when a conversion is tracked. This allows for advanced use cases, like sending SDK event data to your own analytics system or debugging internal SDK behaviour.
 
-**3. Available Events (`SystemEvent`):**
+**3. Available Events:**
 
-The SDK uses the `SystemEvent` enum — a **frozen JS-parity contract** (FR52). The set of cases and their raw values must never be changed. Raw values are the exact wire strings verified against the JS SDK source:
+The SDK uses the `SystemEvents` enumeration for event names:
 
-| Case | Raw value | Triggered by |
-|---|---|---|
-| `.ready` | `"ready"` | SDK initialization complete (`ConfigStore.setConfig`) |
-| `.configUpdated` | `"config.updated"` | Configuration refreshed (post-ready `ConfigStore.setConfig`) |
-| `.apiQueueReleased` | `"api.queue.released"` | Tracking queue flushed successfully (`EventQueue`) |
-| `.bucketing` | `"bucketing"` | Visitor bucketed into a variation (`ExperienceManager`) |
-| `.conversion` | `"conversion"` | Conversion goal tracked (`ConvertContext.trackConversion`) |
-| `.segments` | `"segments"` | Segments updated (`ConvertContext.setDefaultSegments` / `setCustomSegments`) |
-| `.locationActivated` | `"location.activated"` | Location rules matched |
-| `.locationDeactivated` | `"location.deactivated"` | Location rules no longer matched |
-| `.audiences` | `"audiences"` | Audience membership resolved |
-| `.dataStoreQueueReleased` | `"datastore.queue.released"` | On-disk data store queue flushed |
-
-> **Note on `fire`:** The `EventBus.fire(_:payload:)` method is `package`-scoped (not `public`). SDK consumers cannot spoof system events onto the bus — only in-package components can fire. The public API surface is `on`/`off` only.
-
-## Typed Payloads (`EventPayloadValue`)
-
-Every event delivers a typed `EventPayloadValue` enum value to the callback. Each case wraps a `Sendable` struct carrying the structured data for that event:
-
-| `SystemEvent` case | `EventPayloadValue` case | Payload struct | Key fields |
-|---|---|---|---|
-| `.ready` | `.ready(ReadyPayload)` | `ReadyPayload` | (empty) |
-| `.configUpdated` | `.configUpdated(ConfigUpdatedPayload)` | `ConfigUpdatedPayload` | `snapshot: ProjectConfig?` |
-| `.apiQueueReleased` | `.apiQueueReleased(ApiQueueReleasedPayload)` | `ApiQueueReleasedPayload` | `eventCount: Int` |
-| `.bucketing` | `.bucketing(BucketingPayload)` | `BucketingPayload` | `experienceId`, `variationId`, `visitorId` |
-| `.conversion` | `.conversion(ConversionPayload)` | `ConversionPayload` | `goalId`, `visitorId` |
-| `.segments` | `.segments(SegmentsPayload)` | `SegmentsPayload` | `visitorId`, `segments: Segments` |
-| `.locationActivated` | `.locationActivated(LocationActivatedPayload)` | `LocationActivatedPayload` | `properties: [String: String]` |
-| `.locationDeactivated` | `.locationDeactivated(LocationDeactivatedPayload)` | `LocationDeactivatedPayload` | (empty) |
-| `.audiences` | `.audiences(AudiencesPayload)` | `AudiencesPayload` | `audienceIds: [String]`, `visitorId` |
-| `.dataStoreQueueReleased` | `.dataStoreQueueReleased(DataStoreQueueReleasedPayload)` | `DataStoreQueueReleasedPayload` | (empty) |
-
-Use Swift pattern matching to extract the typed payload:
-
-```swift
-let token = await sdk.on(.conversion) { payload in
-    if case let .conversion(info) = payload {
-        print("Goal \(info.goalId) converted by visitor \(info.visitorId)")
-    }
-}
-```
+| Event | Value | Triggered By |
+|-------|-------|-------------|
+| `Ready` | `'ready'` | SDK initialization complete |
+| `ConfigUpdated` | `'config.updated'` | Configuration refreshed |
+| `Bucketing` | `'bucketing'` | Visitor bucketed into a variation |
+| `Conversion` | `'conversion'` | Conversion tracked |
+| `Segments` | `'segments'` | Segments evaluated |
+| `LocationActivated` | `'location.activated'` | Location rules matched |
+| `LocationDeactivated` | `'location.deactivated'` | Location rules no longer matched |
+| `Audiences` | `'audiences'` | Audience rules evaluated |
+| `ApiQueueReleased` | `'api.queue.released'` | Tracking queue flushed |
 
 ## Under the Hood: The Intercom Mechanism
 
-**1. Keeping the Subscriber Table (actor-isolated):**
+How does the `EventManager` manage announcements and listeners?
 
-`EventBus` stores its subscribers in a `private var subscribers` dictionary, actor-isolated:
+**1. Keeping Lists (listeners):**
+The `EventManager` maintains an internal record (a map/dictionary). The keys are event names (e.g., `'ready'`, `'bucketing'`), and the value for each key is a list of all the callback functions that have subscribed to that event.
 
 ```
-subscribers: [SystemEvent: [EventListenerToken: @Sendable (EventPayloadValue) -> Void]]
+// Internal state of listeners
+{
+  'ready': [callback1, callback2],
+  'bucketing': [callbackA],
+  'conversion': [callbackX, callbackY],
+}
 ```
-
-The keying by `EventListenerToken` (not by index) means removing one subscription (`off`) is O(n events) but idempotent and does not disturb unrelated subscriptions.
 
 **2. Subscribing (`on`):**
-
-When `on(_ event:, callback:)` is called (from `ConvertSwiftSDK.on(_:callback:)` which forwards to the actor), it inserts the callback into `subscribers[event]` under a fresh `EventListenerToken` and returns that token.
+When `on('eventName', callbackFn)` is called, it finds the list for `'eventName'` in the listeners record (or creates it if it doesn't exist) and adds `callbackFn` to that list.
 
 **3. Firing (`fire`):**
+When some code calls `fire('eventName', args, error)`, the `EventManager`:
+1.  Looks up `'eventName'` in its listeners record.
+2.  If it finds a list of listeners for that event:
+    *   It iterates through each callback function in the list.
+    *   It calls each function, passing the `args` and `error` object to it.
+3.  If no listeners are found for `'eventName'`, it does nothing.
 
-When `fire(_:payload:)` is called (package-internal), the `EventBus` actor:
-1.  Looks up all callbacks for the event.
-2.  For each callback, spawns an independent `Task { @MainActor in callback(payload) }` — fire-and-forget; callers never block on callback completion.
-3.  A failing callback does NOT crash the SDK (the task is isolated and terminates independently).
+**4. Deferred Events (like `Ready`):**
+What if you register a listener for the `Ready` event *after* the SDK has already initialized and fired it? You still want your callback to run!
 
-**4. No Deferred Events:**
+The `EventManager` has a mechanism for this using the `deferred` flag in the `fire` method.
+*   When `fire('ready', ..., deferred: true)` is called, besides notifying current listeners, it also stores the fact that the `'ready'` event *has happened* (in another internal record called `deferred`).
+*   Later, when `on('ready', callbackFn)` is called, the `on` method checks the deferred record. If it sees that `'ready'` has already fired, it *immediately* executes the `callbackFn` with the stored arguments.
 
-Unlike the JS/Android SDKs, the iOS `EventBus` does NOT have a deferred/replay mechanism for `.ready`. Readiness is instead exposed via `ConfigStore.waitForReady()` — a `CheckedContinuation`-based async gate that resolves immediately if already ready. Calling `sdk.ready()` after initialization has already completed returns without suspending.
+This ensures that listeners added *after* a deferred event has fired still get notified.
 
-**Sequence Diagram: `sdk.ready()` Flow**
+**Sequence Diagram: `onReady` Flow**
 
 ```mermaid
 sequenceDiagram
-    participant App as Your App
-    participant SDK as ConvertSwiftSDK
-    participant Store as ConfigStore (actor)
-    participant Bus as EventBus (actor)
-    participant CFS as ConfigFetchService
+    participant UserCode as Your Code
+    participant Core as ConvertSDK / Core
+    participant EventMgr as EventManager
+    participant ApiMgr as ApiManager
 
-    App->>SDK: ConvertSwiftSDK(configuration:)
-    Note over SDK: Launches detached Task for config load
-    App->>+Store: waitForReady() [via sdk.ready()]
-    Note over Store: Suspension — adds CheckedContinuation
-
-    SDK->>+CFS: fetchLiveConfig()
-    CFS-->>-SDK: ProjectConfig
-    SDK->>+Store: setConfig(config)
-    Store->>+Bus: fire(.ready, payload: .ready(ReadyPayload()))
-    Bus-->>-Store: dispatched (MainActor tasks)
-    Store->>Store: resume all continuations
-    Store-->>-App: (waitForReady returns)
-
-    App->>App: SDK is ready — call createContext(), runExperience(), etc.
+    UserCode->>Core: new ConvertSDK()
+    UserCode->>Core: onReady()
+    Core->>+EventMgr: on('ready', callbackForPromise)
+    EventMgr-->>-Core: Listener registered
+    Core->>+ApiMgr: getConfig()
+    Note right of Core: SDK Initialization starts...
+    ApiMgr-->>Core: Returns Config Data
+    Core->>Core: Process data, setup complete.
+    Core->>+EventMgr: fire('ready', null, null, true)  // Fire READY event (deferred)
+    Note right of EventMgr: Found listener 'callbackForPromise'
+    EventMgr->>Core: Execute callbackForPromise()
+    Core->>UserCode: Resolve the onReady() Promise
+    EventMgr-->>-Core: 
+    UserCode-->>UserCode: .then() block runs
 ```
 
-## Concurrency Notes (Swift 6 / AR12)
+**Sequence Diagram: Deferred Event (listener registered after fire)**
 
-*   `EventBus` is a Swift `actor`. All mutations to the subscriber table happen actor-isolated, so no `@unchecked Sendable` or manual locking is needed.
-*   Callbacks are `@Sendable` closures. They run on the `@MainActor`, so UI updates inside a callback are safe without an extra `DispatchQueue.main.async`.
-*   `EventListenerToken` is a `Sendable` value type — safe to pass across task boundaries.
-*   `ConvertSwiftSDK` itself is an all-`let` `Sendable final class`. Its `let eventBus: EventBus` is immutable after `init`, so passing the SDK across tasks is data-race safe.
+```mermaid
+sequenceDiagram
+    participant UserCode as Your Code
+    participant Core as Core
+    participant EventMgr as EventManager
+
+    UserCode->>Core: ConvertSDK::create()
+    Core->>Core: Initialize, fetch config...
+    Core->>+EventMgr: fire('ready', null, null, deferred: true)
+    Note right of EventMgr: No listeners yet — store as deferred
+    EventMgr-->>-Core: Done
+    Core-->>UserCode: Return Core instance
+    UserCode->>+EventMgr: on('ready', callback)
+    Note right of EventMgr: 'ready' already fired (deferred) — execute immediately
+    EventMgr->>UserCode: Execute callback()
+    EventMgr-->>-UserCode: Done
+```
+
+## Implementation Details
+
+The `EventManager` implementation consists of three main elements:
+
+**1. Internal State:**
+
+The EventManager initializes with:
+*   A `listeners` map -- stores arrays of callbacks keyed by event name.
+*   A `deferred` map -- stores events that fired before listeners were registered, along with their arguments and error data.
+*   An optional `mapper` function -- transforms event arguments before passing them to listeners (defaults to identity/passthrough).
+
+**2. The `on` Method:**
+
+When a listener is registered:
+*   It ensures an array exists for the given event name in the listeners map.
+*   It appends the callback to that array.
+*   It checks the deferred store -- if the event already fired as deferred, it immediately calls `fire` again so the new listener is notified with the stored arguments.
+
+**3. The `fire` Method:**
+
+When an event is fired:
+*   It retrieves the list of listener functions for the given event.
+*   It loops through the list and calls each function, passing the (optionally mapper-transformed) arguments and error.
+*   Each listener call is wrapped in error handling so a failing listener does not crash the SDK.
+*   If the `deferred` flag is set to `true` and the event has not been stored already, it saves the event arguments in the deferred store for future late-subscribing listeners.
+
+**4. The `removeListeners` Method:**
+
+Removes all registered listeners for a given event name.
 
 ## Conclusion
 
-The `EventBus` is the iOS SDK's internal pub/sub backbone, implemented as a Swift `actor` for race-free concurrency under Swift 6 strict concurrency. Developers interact with it through `sdk.on(_:callback:)` and `sdk.off(_:)`.
+The `EventManager` is the SDK's internal communication backbone, implementing a simple publish/subscribe pattern. It allows different components to signal important occurrences (`fire`) and others to react to them (`on`) without direct dependencies.
 
 Key takeaways:
 
 1.  Why an internal event system is needed for communication between SDK modules.
-2.  The `EventBus` actor as the iOS equivalent of the "office intercom" pattern.
-3.  How components `fire` events (like `.ready`, `.bucketing`, `.conversion`).
-4.  How your code can subscribe using `sdk.on(_:callback:)` and receive typed `EventPayloadValue` payloads.
-5.  The `SystemEvent` enum is a **frozen** JS-parity contract — its 10 cases and raw values are immutable.
-6.  Readiness is exposed via `sdk.ready()` (`ConfigStore.waitForReady()`) rather than a deferred-event replay.
+2.  The "intercom" or "pub/sub" analogy for `EventManager`.
+3.  How components `fire` events (like `Ready`, `Bucketing`, `Conversion`).
+4.  How components (or your code) can listen using `on`.
+5.  How deferred events ensure listeners added late are still notified (important for `Ready`).
+6.  The `SystemEvents` enumeration provides predefined names for all standard SDK events.

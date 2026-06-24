@@ -31,7 +31,6 @@ erDiagram
 
 The root configuration object returned by the Convert CDN or provided as static configuration. This is the complete project configuration that the SDK operates on.
 
-
 | Field | Type | Description |
 |-------|------|-------------|
 | `account_id` | string | Convert account identifier |
@@ -96,24 +95,23 @@ A variation represents one version of an experience. Each experience has at leas
 | `status` | VariationStatuses | `'stopped'` \| `'running'` |
 | `changes` | `Array<ExperienceChangeServing>` | List of changes applied when this variation is selected |
 
-### Variation (Runtime Result — iOS)
+### BucketedVariation (Runtime Extension)
 
-When the SDK selects a variation for a visitor, `runExperience(_:)` returns a `Variation` value. On iOS the runtime result is a standalone struct (not an extension of the wire type) with only the fields needed at call sites:
-
+When the SDK selects a variation for a visitor, it returns a `BucketedVariation` object that extends the base variation with additional runtime context:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `id` | String | Stable identifier of the variation |
-| `key` | String | Human-readable key of the variation |
-| `experienceId` | String | ID of the parent experience |
-| `experienceKey` | String | Human-readable key of the parent experience |
+| *(all fields from ExperienceVariationConfig)* | | |
+| `experienceId` | string | ID of the parent experience |
+| `experienceKey` | string | Key of the parent experience |
+| `experienceName` | string | Name of the parent experience |
+| `bucketingAllocation` | number | The computed hash value used for bucketing (0-9999) |
 
 ---
 
 ## ExperienceChangeServing (Variation Change)
 
 A change describes a modification that a variation applies. Each variation can have one or more changes. In Fullstack projects, the only relevant change type is `fullStackFeature`.
-
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -145,19 +143,20 @@ A feature represents a named flag or set of configuration variables. Features ar
 | `key` | string | Unique key identifier (used in `runFeature('key')` calls) |
 | `variables` | `Array<FeatureVariableItemData>` | List of typed variables defined for this feature |
 
-### Feature (Runtime Result — iOS)
+### BucketedFeature (Runtime Result)
 
-When the SDK evaluates a feature for a visitor, `runFeature(_:)` returns a `Feature` value. On iOS the runtime result is a standalone struct:
-
+When the SDK evaluates a feature for a visitor, it returns a `BucketedFeature` object:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `id` | String | Stable identifier of the feature |
-| `key` | String | Human-readable key of the feature |
-| `status` | FeatureStatus | `.enabled` or `.disabled` |
-| `variables` | `[String: FeatureVariable]` | Typed variable values keyed by variable name (populated only when enabled) |
-
-`FeatureVariable` is a typed enum with cases `.boolean(Bool)`, `.integer(Int)`, `.float(Double)`, `.string(String)`, `.json(Data)`. Use the non-throwing accessor `variable(_:as:)` to extract a value at a specific type. `Feature.disabled(key:)` is the canonical disabled sentinel (empty `variables`, empty `id`). Note: the iOS `Feature` struct does not carry `experienceKey`/`experienceId`/`experienceName` — those fields belong to the wire variation layer, not the runtime feature result.
+| `id` | string | Feature ID |
+| `key` | string | Feature key |
+| `name` | string | Feature name |
+| `status` | FeatureStatus | `'enabled'` or `'disabled'` |
+| `variables` | `Array<{key, value}>` | Resolved variable values (only when enabled) |
+| `experienceKey` | string | Key of the experience that enabled this feature |
+| `experienceId` | string | ID of the experience that enabled this feature |
+| `experienceName` | string | Name of the experience |
 
 ---
 
@@ -171,7 +170,6 @@ A feature variable defines a single typed value within a feature. The variable's
 | `type` | VariableType | Data type of the variable |
 
 ### Variable Types
-
 
 | Type | Description |
 |------|-------------|
@@ -211,15 +209,15 @@ Features are not evaluated in isolation. A feature is **enabled** when a visitor
 7. Cast each value to its declared type
    (if typeCasting is enabled)
 
-8. Return Feature:
+8. Return BucketedFeature:
    {
-     id: "42",
      key: "dark-mode",
-     status: .enabled,
+     status: "enabled",
      variables: [
-       "theme_color": .string("#1a1a2e"),
-       "font_size": .integer(16)
-     ]
+       { key: "theme_color", value: "#1a1a2e" },
+       { key: "font_size", value: 16 }
+     ],
+     experienceKey: "dark-mode-rollout"
    }
 ```
 
@@ -244,11 +242,11 @@ sequenceDiagram
         RM-->>DM: Pass/Fail
         DM->>BM: Assign variation (if rules pass)
         BM-->>DM: Variation selected
-        DM-->>FM: Variation (with changes[])
+        DM-->>FM: BucketedVariation (with changes[])
         Note over FM: Inspect changes[] for fullStackFeature where feature_id = 42, extract variables_data
     end
-    FM-->>Ctx: Feature {status: .enabled, variables: [...]}
-    Ctx-->>App: Feature
+    FM-->>Ctx: BucketedFeature {status: "enabled", variables: [...]}
+    Ctx-->>App: BucketedFeature
 ```
 
 ---
