@@ -38,6 +38,9 @@
 - [Visitor Context](https://github.com/convertcom/ios-sdk/wiki/visitor-context)
 - [Persistent Storage](https://github.com/convertcom/ios-sdk/wiki/persistent-datastore)
 - [Troubleshooting](https://github.com/convertcom/ios-sdk/wiki/troubleshooting)
+- [Direct Tracking Endpoint](https://github.com/convertcom/ios-sdk/wiki/direct-tracking-endpoint)
+- [QA & Preview](https://github.com/convertcom/ios-sdk/wiki/qa-and-preview)
+- [Mutually Exclusive Experiments](https://github.com/convertcom/ios-sdk/wiki/mutual-exclusion)
 
 **Contributing**
 
