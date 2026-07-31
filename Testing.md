@@ -95,18 +95,39 @@ actor RecordingLogger: Logger {
 
 > Note: `MockLogger` in `Tests/ConvertSwiftSDKTests/Support/MockPorts.swift` is internal to the SDK's own test target. For your integration tests, implement your own recording logger conforming to the `Logger` port (`public protocol Logger: Sendable` in `ConvertSwiftSDKCore`), or avoid log assertions and instead assert on the observable effects (returned variations, event counts).
 
-## The bucketing parity suite (`HashParityTests`)
+## The bucketing parity suites
 
-The SDK ships a cross-SDK parity suite at `Tests/ConvertSwiftSDKCoreTests/Bucketing/HashParityTests.swift`. It drives 74 golden vectors captured from the JavaScript SDK, proving that `MurmurHash3` (x86, 32-bit, seed 9999) and `BucketingManager.selectBucket` produce byte-for-byte identical decisions to the JS SDK:
+The SDK ships **two** cross-SDK parity suites, because there are two bucketing layouts. Both drive golden vectors captured from the JavaScript SDK, and both must pass 100% — they are the gate that proves a visitor lands in the same variation on every Convert SDK.
+
+### `HashParityTests` — the hash and the packed layout
+
+74 golden vectors proving that `MurmurHash3` (x86, 32-bit, seed 9999) and `BucketingManager.selectBucket` produce byte-for-byte identical decisions to the JS SDK:
 
 ```bash
 # from ios-sdk/
 swift test --filter HashParityTests
 ```
 
-The parity suite uses swift-testing (`@Suite("HashParity")`, `@Test("cross-SDK parity vector", arguments: vectors)`). Every hash key is `"<experienceId><visitorId>"` (experience id first, no separator), seeded with the vector's own seed (most are 9999; a few probe edge-case seeds). All 74 vectors must pass 100%; this gate must stay green before any change to bucketing, hash, or rule-matching logic.
+Uses swift-testing (`@Suite("HashParity")`). Every hash key is `"<experienceId><visitorId>"` (experience id first, no separator), seeded with the vector's own seed (most are 9999; a few probe edge-case seeds).
 
-Run it before shipping any change to `MurmurHash3.swift` or `BucketingManager.swift`.
+### `AnchoredBucketingParityTests` — the anchored layout (contract v12)
+
+59 golden vectors driven end-to-end through `BucketingManager.bucketVersionGated`, the version gate that routes an experience to the right layout: an experience whose `version` is greater than 11 selects under the **anchored** layout, anything at or below 11 delegates verbatim to the existing packed walk. The fixture carries full experience shapes (`version`, per-variation `traffic_allocation` and `status`), so the suite asserts the resolved variation id — not just a bucket value:
+
+```bash
+# from ios-sdk/
+swift test --filter AnchoredBucketingParityTests
+```
+
+The companion `AnchoredBucketingGateAndBoundaryTests` covers what a shared fixture cannot: the version-gate sweep, anchor/width boundary conditions, bit-for-bit v11 delegation, sticky decisions winning over both layouts, and the unchanged bucketing-event shape.
+
+Run all three before shipping any change to `MurmurHash3`, `BucketingManager`, or `AnchoredBucketing`:
+
+```bash
+swift test --filter HashParityTests
+swift test --filter AnchoredBucketingParityTests
+swift test --filter AnchoredBucketingGateAndBoundaryTests
+```
 
 ## Tips
 
@@ -120,7 +141,8 @@ Run it before shipping any change to `MurmurHash3.swift` or `BucketingManager.sw
 ```bash
 # from ios-sdk/
 swift test                             # both targets: ConvertSwiftSDKCoreTests + ConvertSwiftSDKTests
-swift test --filter HashParityTests    # parity gate only
+swift test --filter HashParityTests    # hash + packed-layout parity gate
+swift test --filter AnchoredBucketingParityTests   # anchored-layout parity gate
 swift test --filter ConvertSwiftSDKCoreTests  # core only (no simulator required)
 swift test --filter ConvertSwiftSDKTests    # platform layer (simulator / macOS)
 ```

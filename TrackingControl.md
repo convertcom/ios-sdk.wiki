@@ -2,6 +2,8 @@
 
 The iOS SDK has **three independent layers** that control whether outbound tracking events are sent. Use them to honor consent without losing your experiment logic — bucketing, rule evaluation, sticky persistence, and goal dedup keep working regardless of the tracking state. Only the network side is silenced.
 
+A **fourth, separate** suppression exists for QA — an active preview target silences a single context completely, state writes included. It is not a consent control and does not compose with the three layers below; see [Preview mode silences a context entirely](#preview-mode-silences-a-context-entirely).
+
 ## Layer 1 — Static init-time flag (`ConvertConfiguration.networkTracking`)
 
 Set at construction time and immutable for the SDK's lifetime:
@@ -75,6 +77,26 @@ Layers 1 and 3 are an **AND gate** for delivery. An event is delivered only when
 | `true` | `true` | `false` | No |
 | `true` | `false` | any | No |
 | `false` | any | any | No |
+
+## Preview mode silences a context entirely
+
+Calling `await context.setPreview(experienceId:variationId:)` — the QA path behind a Convert preview link — puts that context into **zero-trace** mode until the target is cleared. This is deliberately stronger than the three consent layers, and it is scoped to **one context**: a sibling context created from the same SDK is unaffected.
+
+While a preview target is set on a context:
+
+| Call | What is suppressed |
+|---|---|
+| `runExperience` / `runExperiences` | The outbound event, the sticky-decision **write**, and the `.bucketing` bus signal. The sticky **read** is unaffected, so decisions stay coherent. |
+| `runFeature` / `runFeatures` | The same three — outbound event, decision persistence, `.bucketing` bus signal. |
+| `trackConversion` | Everything: the per-visitor dedup mark is **not** written, neither enqueue happens, and the `.conversion` bus signal does **not** fire. |
+| `setDefaultSegments` / `setCustomSegments` | Everything: no persist, no `.segments` bus signal. |
+
+Two differences from Layers 1 and 3 are worth internalizing:
+
+- **It covers every experience on the context, not just the forced one.** Siblings still evaluate and render normally so the screen stays coherent — they simply record nothing.
+- **It suppresses local bus signals and state writes too.** Layers 1 and 3 keep firing `.conversion` locally and keep writing dedup marks and sticky decisions; preview does not. That is what makes a preview session leave no residue on the visitor.
+
+The target is cleared automatically whenever a `setPreview` call cannot resolve its experience or variation, so a bad link returns the context to fully normal behavior rather than stranding it in preview. See [QA & Preview](https://github.com/convertcom/ios-sdk/wiki/qa-and-preview).
 
 ## Consent scenarios
 

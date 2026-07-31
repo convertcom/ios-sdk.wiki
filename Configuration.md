@@ -44,6 +44,7 @@ All parameters except `sdkKey` carry defaults. The table lists every public para
 | `logLevel` | `LogLevel` | `.warn` | Minimum log severity; messages below this level are suppressed. |
 | `networkTracking` | `Bool` | `true` | Boot-time tracking switch — the static `network.tracking` gate. |
 | `networkCacheLevel` | `CacheLevel` | `.normal` | CDN cache directive applied to config fetches. |
+| `debugToken` | `String?` | `nil` | QA debug token. While set, config fetches carry it, force the low-cache bypass, and never touch the on-disk config cache. |
 
 ## Notes on key options
 
@@ -77,6 +78,28 @@ public enum CacheLevel: String, Sendable, CaseIterable {
     case low     // appends `_conv_low_cache=1` to request a lower TTL
 }
 ```
+
+### `debugToken`
+
+A QA debug token widens the config the SDK receives to every non-archived experience — drafts and paused ones included — so you can build against experiments that are not serving yet. Generate one from a variation's **Preview** panel in the Convert app; a token is valid for 24 hours, then expires.
+
+```swift
+let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(
+    sdkKey: "YOUR_SDK_KEY",
+    debugToken: "YOUR_DEBUG_TOKEN"
+))
+```
+
+While a token is set:
+
+- Config fetches carry it as a `debug_token` query parameter. It rides **config requests only** — never the tracking endpoint.
+- The low-cache bypass is forced regardless of `networkCacheLevel`, so QA changes appear immediately.
+- The on-disk config cache is skipped in **both** directions: a debug config is never read from it, and never written to it, so a QA session cannot poison the cache a normal launch loads.
+- The token is stripped from SDK log output in full — the parameter name as well as the value — so it cannot be fingerprinted in aggregated logs.
+
+> **Never ship a debug token to production.** It exposes unreleased experiments in the config. Keep it in a QA or staging build, or behind an environment variable, and remove it before release.
+
+Preview links are the other half of this workflow and need **no** debug token — see [QA & Preview](qa-and-preview) for both, and [Code Examples](CodeExamples) for the `setPreview` wiring.
 
 ## Logging during development
 

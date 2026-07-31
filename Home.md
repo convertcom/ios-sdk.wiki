@@ -41,7 +41,7 @@ The iOS SDK shares the same bucketing algorithm as the [JavaScript SDK](https://
 - **Offline-safe by design** — Events queue durably to disk and flush via a background `URLSession` with background task support; a lifecycle observer triggers persist-on-background and flush-on-foreground.
 - **Privacy-aware** — The default visitor ID is a UUID persisted in the Keychain under `ThisDeviceOnly` (no IDFA, no IDFV, no iCloud Keychain sync). An uninstall may surface a fresh visitor ID; continuity across reinstalls is best-effort only.
 - **Typed Swift models** — Decisions return Swift types (`Variation`, `Feature`) and enums (`FeatureStatus`, `LogLevel`); feature variables use `ConvertValue` with typed accessor methods.
-- **No Objective-C interop surface** — The public API is Swift-only; there is no `@objc` bridge.
+- **No Objective-C interop surface** — The public API is Swift-only; the SDK exposes no `@objc` bridge. Objective-C call sites wrap it in a small `@objc` Swift shim — see [Objective-C / Completion-Handler Interop](https://github.com/convertcom/ios-sdk/wiki/ObjCInterop).
 
 ## Getting Started
 
@@ -62,6 +62,7 @@ The iOS SDK shares the same bucketing algorithm as the [JavaScript SDK](https://
 - [Offline Behavior](https://github.com/convertcom/ios-sdk/wiki/OfflineBehavior)
 - [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl)
 - [Apple Privacy Manifest](https://github.com/convertcom/ios-sdk/wiki/AppPrivacy)
+- [Objective-C / Completion-Handler Interop](https://github.com/convertcom/ios-sdk/wiki/ObjCInterop)
 
 ## Core Concepts
 
@@ -81,6 +82,9 @@ The iOS SDK shares the same bucketing algorithm as the [JavaScript SDK](https://
 - [Tracking Conversions](https://github.com/convertcom/ios-sdk/wiki/tracking-conversions)
 - [Visitor Context & Properties](https://github.com/convertcom/ios-sdk/wiki/visitor-context)
 - [Persistent DataStore](https://github.com/convertcom/ios-sdk/wiki/persistent-datastore)
+- [QA & Preview](https://github.com/convertcom/ios-sdk/wiki/qa-and-preview)
+- [Mutually Exclusive Experiments](https://github.com/convertcom/ios-sdk/wiki/mutual-exclusion)
+- [Direct Tracking Endpoint](https://github.com/convertcom/ios-sdk/wiki/direct-tracking-endpoint)
 - [Troubleshooting](https://github.com/convertcom/ios-sdk/wiki/troubleshooting)
 
 ## Contributing

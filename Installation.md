@@ -2,13 +2,15 @@
 
 The Convert iOS SDK is published on **GitHub** and distributed via **Swift Package Manager** (primary) and **CocoaPods**. It has no third-party dependencies — only Foundation, the Security framework (Keychain), and `URLSession`.
 
+**Current release: `2.0.0`.** The 1.x → 2.0 major bump carries the anchored bucketing layout (cross-SDK bucketing contract v12), which applies only to experiences created on the new contract — experiences created earlier keep the packed layout bit-for-bit, so no visitor in an already-running experiment moves when you upgrade. See [Bucketing Algorithm](https://github.com/convertcom/ios-sdk/wiki/bucketing-algorithm).
+
 ## Swift Package Manager (primary)
 
 ### Xcode
 
 1. In Xcode, choose **File ▸ Add Package Dependencies…**
 2. Enter the package URL: `https://github.com/convertcom/ios-sdk.git`
-3. Select **Up To Next Major Version** starting from `1.0.0`.
+3. Select **Up To Next Major Version** starting from `2.0.0`.
 4. Add the **`ConvertSwiftSDK`** product to your app target (do not add `ConvertSwiftSDKCore` directly — it is pulled in transitively).
 
 ### Package.swift
@@ -18,7 +20,7 @@ Add the package to your `dependencies` array and list `ConvertSwiftSDK` in your 
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/convertcom/ios-sdk.git", from: "1.0.0")
+    .package(url: "https://github.com/convertcom/ios-sdk.git", from: "2.0.0")
 ],
 targets: [
     .target(
@@ -37,7 +39,7 @@ Pin a specific version in production so your builds are reproducible; the `from:
 Add the pod to your `Podfile`:
 
 ```ruby
-pod 'ConvertSwiftSDK', '~> 1.0'
+pod 'ConvertSwiftSDK', '~> 2.0'
 ```
 
 Then run:

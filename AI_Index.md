@@ -25,8 +25,8 @@ This wiki mirrors the other Convert SDK wikis (JavaScript, Android, PHP), adapte
 |------|-------------|
 | [Quickstart](Quickstart) | Step-by-step iOS setup and first experiment |
 | [Installation](Installation) | Swift Package Manager / CocoaPods, platform floors, the privacy manifest |
-| [Initialization](Initialization) | `ConvertSwiftSDK(configuration:)`, `ready()`, direct-data mode, event subscription |
-| [Configuration Options](Configuration) | Every `ConvertConfiguration` parameter and its default |
+| [Initialization](Initialization) | `ConvertSwiftSDK(configuration:)`, `ready()`, direct-data mode, event subscription, `createContext` and the `attributes` vs `locationProperties` gates |
+| [Configuration Options](Configuration) | Every `ConvertConfiguration` parameter and its default, including the QA `debugToken` |
 | [Return Types & Models](ReturnTypes) | Swift models (`Variation`, `Feature`), enums (`FeatureStatus`, `GoalDataKey`, `LogLevel`), feature-variable accessors |
 | [Code Examples](CodeExamples) | Complete Swift (async/await + completion-handler) examples for every method |
 | [Offline Behavior](OfflineBehavior) | On-disk event queue, background `URLSession` delivery, network-aware flush |
@@ -56,6 +56,9 @@ This wiki mirrors the other Convert SDK wikis (JavaScript, Android, PHP), adapte
 | [Tracking Conversions](tracking-conversions) | Goal tracking, conversion events, revenue data |
 | [Visitor Context & Properties](visitor-context) | Visitor identification, attributes, cross-session persistence |
 | [Persistent Storage](persistent-datastore) | The SDK's built-in Keychain / UserDefaults / file-store persistence |
+| [QA & Preview](qa-and-preview) | Debug tokens (`debugToken`) and preview links (`PreviewParam` + `setPreview`, zero-trace) |
+| [Mutually Exclusive Experiments](mutual-exclusion) | The `bucketed_into_experience_key` audience rule, call ordering, cross-session persistence |
+| [Direct Tracking Endpoint](direct-tracking-endpoint) | Sending events straight to `/v1/track` without an SDK |
 | [Troubleshooting](troubleshooting) | Common issues, debugging, diagnostic steps |
 
 ## Contributing
@@ -86,16 +89,21 @@ ConvertSwiftSDK(configuration: ConvertConfiguration)   // or ConvertSwiftSDK(con
            apiTrackEndpoint / dataRefreshIntervalMs / eventsBatchSize /
            eventsReleaseIntervalMs / bucketingHashSeed / bucketingMaxTraffic /
            logLevel / networkTracking / networkCacheLevel /
-           ruleKeysCaseSensitive / ruleNegation
+           ruleKeysCaseSensitive / ruleNegation / debugToken
 ConvertSwiftSDK
   ├── try await ready()                            // + ready(completion:)
-  ├── createContext() / createContext(visitorId:) / createContext(visitorId:attributes:)
+  ├── createContext(visitorId:attributes:locationProperties:)   // all three optional
   ├── on(_:callback:) async -> EventListenerToken / off(_:) async
-  └── setTrackingEnabled(_:) async / isTrackingEnabled() async   // + completion overloads
+  ├── setTrackingEnabled(_:) async / isTrackingEnabled() async   // + completion overloads
+  ├── handleEventsForBackgroundURLSession(identifier:completionHandler:)
+  └── static var shared: ConvertSwiftSDK?          // caller-assigned convenience handle
 ConvertContext
+  ├── visitorId / attributes / locationProperties
+  ├── setPreview(experienceId:variationId:) async   // forces a variation; context goes zero-trace
   ├── runExperience(_:enableTracking:) async -> Variation?
   ├── runExperiences(enableTracking:) async -> [Variation]        // + completion overload
   ├── runFeature(_:) async -> Feature / runFeatures() async -> [Feature]
   ├── trackConversion(_:goalData:forceMultipleTransactions:) async
   └── setDefaultSegments(_:) async / setCustomSegments(_:) async
+PreviewParam.parse(_:) -> (experienceId: String, variationId: String)?   // convert_preview link value
 ```

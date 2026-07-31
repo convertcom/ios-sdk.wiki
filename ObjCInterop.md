@@ -1,8 +1,8 @@
 # Objective-C / Completion-Handler Interop
 
-The Convert iOS SDK is Swift-first and async/await-native. Objective-C callers and UIKit-style completion-handler call sites are fully supported through two `extension` files that provide callback overloads of every async method. This page shows the callback forms; the Swift async forms are in [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples).
+The Convert iOS SDK is Swift-first and async/await-native. UIKit-style callback call sites are served by completion-handler overloads on **four** methods — `ready`, `setTrackingEnabled`, `isTrackingEnabled`, and `runExperiences`. Everything else is `async`-only and is reached from a callback site with `Task { }`. This page shows the callback forms; the Swift async forms are in [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples).
 
-There is no Java on Apple platforms — the iOS equivalent of cross-language interop is Objective-C, covered below.
+**The SDK's public surface is Swift-only — it exposes no `@objc` API.** Nothing here is directly callable from a `.m` file. Objective-C call sites go through a small `@objc` Swift shim you write in your own app; the pattern is in [Calling async SDK methods from Objective-C](#calling-async-sdk-methods-from-objective-c-m-files) below. There is no Java on Apple platforms — the iOS equivalent of cross-language interop is Objective-C, covered that way.
 
 ## Swift 6 and Sendable
 
@@ -24,7 +24,7 @@ let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_
 let sdk = ConvertSwiftSDK(configData: myConfigData)
 ```
 
-Objective-C callers use the same initializers — they are bridged automatically because `ConvertSwiftSDK` is `@objc`-compatible via its `Sendable final class` shape.
+These initializers are **not** visible to Objective-C: `ConvertSwiftSDK` is a plain Swift `final class` that neither inherits `NSObject` nor carries `@objc`, so it is not emitted into the generated Objective-C header. Construct the SDK in Swift — either at your `@main` / `AppDelegate` entry point, or inside the `@objc` shim shown below.
 
 ## Wait for readiness
 
@@ -47,18 +47,24 @@ sdk.ready { result in
 }
 ```
 
-`Result<Void, ConvertError>` bridges cleanly to Objective-C as a two-parameter callback (success Bool + nullable error) when called from `.m` files.
+`Result<Void, ConvertError>` is a Swift-only type — it does not cross into Objective-C. To surface readiness in a `.m` file, re-shape it inside your `@objc` shim (the wrapper below maps it to a nullable `NSError`).
 
 ## Create a context and run experiences
 
-`createContext(visitorId:attributes:)` is synchronous and non-throwing — call it directly:
+`createContext(visitorId:attributes:locationProperties:)` is synchronous and non-throwing — call it directly. All three parameters are optional:
 
 ```swift
 let context = sdk.createContext()
 let knownContext = sdk.createContext(visitorId: "user-42", attributes: ["plan": "pro"])
+
+// Location-targeted experiences need the location gate's properties:
+let onPricing = sdk.createContext(
+    visitorId: "user-42",
+    locationProperties: ["location": "pricing"]
+)
 ```
 
-`runExperience` and `runExperiences` have completion-handler overloads defined in `ConvertContext+Completion.swift`:
+`runExperiences` has a completion-handler overload (defined in `ConvertContext+Completion.swift`); the singular `runExperience` does not:
 
 ```swift
 // Swift async

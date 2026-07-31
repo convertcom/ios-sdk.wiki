@@ -19,7 +19,7 @@ Or add it to `Package.swift`:
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/convertcom/ios-sdk.git", from: "1.0.0")
+    .package(url: "https://github.com/convertcom/ios-sdk.git", from: "2.0.0")
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
@@ -32,7 +32,7 @@ targets: [
 
 ```ruby
 # Podfile
-pod 'ConvertSwiftSDK', '~> 1.0'
+pod 'ConvertSwiftSDK', '~> 2.0'
 ```
 
 Then run `pod install` and open the generated `.xcworkspace`. `ConvertSwiftSDK` pulls `ConvertSwiftSDKCore` transitively — you only name `ConvertSwiftSDK`.

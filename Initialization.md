@@ -85,7 +85,7 @@ The `SystemEvent` cases are listed in [Return Types & Models](https://github.com
 
 ## Creating a visitor context
 
-A `ConvertContext` binds one visitor to the SDK. There are three ways to create one:
+A `ConvertContext` binds one visitor to the SDK. `createContext(visitorId:attributes:locationProperties:)` takes three optional parameters, so there are four shapes worth knowing:
 
 ```swift
 // 1) Auto-visitor — UUID persisted in the Keychain, stable across launches
@@ -95,16 +95,35 @@ let ctx = sdk.createContext()
 // 2) Explicit visitor — you own the ID (e.g. your login ID).
 let ctx = sdk.createContext(visitorId: "visitor-42")
 
-// 3) Explicit visitor + initial attributes.
+// 3) Explicit visitor + initial attributes (the AUDIENCE gate).
 let ctx = sdk.createContext(
     visitorId: "visitor-42",
     attributes: ["plan": "premium", "accountAgeDays": 120]
 )
+
+// 4) With location properties (the LOCATION gate) — needed to activate a
+//    location-targeted experience.
+let ctx = sdk.createContext(
+    visitorId: "visitor-42",
+    attributes: ["plan": "premium"],
+    locationProperties: ["location": "pricing"]
+)
 ```
 
-`createContext` is synchronous and non-blocking — a context can be created before `ready()` resolves (decisions will degrade until config is available). The explicit-id overloads neither read nor write the auto-UUID, so you can hold an anonymous context and a signed-in context in the same session.
+`createContext` is synchronous and non-blocking — a context can be created before `ready()` resolves (decisions will degrade until config is available). Passing an explicit `visitorId` neither reads nor writes the auto-UUID, so you can hold an anonymous context and a signed-in context in the same session.
 
 Visitor ID persistence: the auto-generated UUID is written to the Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, so it persists across app launches but never syncs to the user's other devices via iCloud Keychain. Continuity across an uninstall and reinstall is best-effort only — the Keychain item may survive on some iOS versions and backup configurations, but this is not guaranteed. See [Visitor Context](https://github.com/convertcom/ios-sdk/wiki/visitor-context).
+
+### `attributes` vs `locationProperties`
+
+They are two separate maps feeding two separate gates, and mixing them up is the usual cause of a location-targeted experience never bucketing:
+
+| Map | Gate it feeds | Read back as |
+|---|---|---|
+| `attributes` | Audience rules — visitor properties (`plan`, `country`, …) | `ConvertContext.attributes` |
+| `locationProperties` | Location rules — where in your app the visitor is | `ConvertContext.locationProperties` |
+
+An experience with **no** locations configured is unrestricted and buckets regardless. An experience **with** locations matches only when the properties you supply satisfy one of those locations — so omitting `locationProperties` (or leaving it empty) means a location-targeted experience does not bucket. Both maps accept only scalar values (`String`, `Int`, `Double`, `Bool`); anything else is dropped at call time and logged at `debug`. See [Rule Evaluation & Targeting](https://github.com/convertcom/ios-sdk/wiki/rule-evaluation).
 
 ## SwiftUI entry point pattern
 

@@ -61,9 +61,16 @@ let context = sdk.createContext(
     visitorId: "visitor-42",
     attributes: ["plan": "premium", "accountAgeDays": 120]
 )
+
+// With location properties — required to activate a location-targeted experience.
+let context = sdk.createContext(
+    visitorId: "visitor-42",
+    attributes: ["plan": "premium"],
+    locationProperties: ["location": "pricing"]
+)
 ```
 
-`createContext` is synchronous and never blocks; it can be called before `ready()` resolves. Attribute values must be scalars (`String`, `Int`, `Double`, `Bool`) — nested dictionaries, arrays, and `NSNull` are dropped at call time and logged at `debug`.
+`createContext` is synchronous and never blocks; it can be called before `ready()` resolves. Values in both `attributes` and `locationProperties` must be scalars (`String`, `Int`, `Double`, `Bool`) — nested dictionaries, arrays, and `NSNull` are dropped at call time and logged at `debug`. `attributes` feeds the audience gate; `locationProperties` feeds the location gate, and an experience that targets locations does not bucket without it. Read them back with `context.attributes` and `context.locationProperties`.
 
 ## Run a single experience
 
@@ -110,6 +117,42 @@ let variations = await context.runExperiences(enableTracking: false)
 ```
 
 Bucketing, sticky persistence, audience rules, and the internal `bucketing` event still fire — only the outbound network event is skipped. See [Tracking Control](TrackingControl).
+
+## Force a variation from a preview link
+
+A Convert preview link carries `convert_preview={experienceId}.{variationId}`. On iOS it arrives as a deep link (custom URL scheme, universal link, or a scanned QR code). Parse the value with `PreviewParam.parse(_:)` and hand the pair to `setPreview` **before** the screen renders:
+
+```swift
+import ConvertSwiftSDK
+
+// SwiftUI: .onOpenURL is synchronous, so hop into a Task for the async setPreview.
+.onOpenURL { url in
+    guard let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first(where: { $0.name == "convert_preview" })?.value,
+          let parsed = PreviewParam.parse(raw) else { return }   // nil = not a preview link
+    Task {
+        await context.setPreview(
+            experienceId: parsed.experienceId,
+            variationId: parsed.variationId
+        )
+        await render()   // render after setPreview resolves
+    }
+}
+```
+
+`setPreview` resolves eagerly — it suspends until the experience is found, so the next `runExperience` sees the result immediately. If the experience is not in the config the SDK already holds, it fetches just that one experience on demand, so a preview link works on a normal production build against a draft or paused experiment, with **no** debug token.
+
+```swift
+// Forced — skips audiences, locations, environment, status, bucketing, and any stored decision.
+let variation = await context.runExperience("pricing-test")
+```
+
+Two behaviors to design around:
+
+- **Zero trace, context-wide.** While a preview target is set on a context, that context records nothing — no bucketing events, no conversions, no segments — for *every* experience it runs, not just the forced one. Sibling experiences still evaluate and render normally.
+- **Inert on bad input.** An unresolvable experience or variation ID logs a `[WARN]` and clears any previously set target, so the context returns to fully normal behavior.
+
+`PreviewParam.parse` returns `nil` unless the value is exactly two non-empty, all-digit components separated by a single `.` — so the guard above falls straight through for any other link. Preview state is **per context**: one context's target never leaks into another. See [QA & Preview](qa-and-preview).
 
 ## Evaluate a feature flag
 
@@ -269,6 +312,8 @@ func application(
 ```
 
 The SDK rejects any identifier it does not own, so passing unrelated session identifiers is safe.
+
+`ConvertSwiftSDK.shared` is a developer-assigned convenience, `nil` until you set it — the initializer does not install it and the SDK is not a singleton. Assign it once at startup (`ConvertSwiftSDK.shared = sdk`) if you want to reach the instance from an `AppDelegate` callback like the one above, or hold your own reference instead.
 
 ## Error handling
 
