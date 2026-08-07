@@ -90,10 +90,10 @@ The on-disk queue file is a JSON array of tracking events at:
 <app sandbox>/Library/Application Support/convert-sdk-events.json
 ```
 
-Access it via Xcode's **Devices and Simulators → Download Container** or directly in the iOS Simulator file system at `~/Library/Developer/CoreSimulator/Devices/<device-id>/data/Containers/Data/Application/<app-id>/Library/Application Support/`. See [Troubleshooting](https://github.com/convertcom/ios-sdk/wiki/troubleshooting).
+Access it via Xcode's **Devices and Simulators → Download Container** or directly in the iOS Simulator file system at `~/Library/Developer/CoreSimulator/Devices/<device-id>/data/Containers/Data/Application/<app-id>/Library/Application Support/`. See [Troubleshooting](troubleshooting).
 
 ## Related pages
 
-- [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl) — disabling tracking interacts with the queue
-- [API Communication & Tracking](https://github.com/convertcom/ios-sdk/wiki/api-communication) — the shared batching/queue concept doc
-- [Persistent DataStore](https://github.com/convertcom/ios-sdk/wiki/persistent-datastore) — how sticky decisions persist
+- [Tracking Control](TrackingControl) — disabling tracking interacts with the queue
+- [API Communication & Tracking](api-communication) — the shared batching/queue concept doc
+- [Persistent DataStore](persistent-datastore) — how sticky decisions persist

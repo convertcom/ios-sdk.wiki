@@ -1,6 +1,6 @@
 # iOS Quickstart
 
-Get the Convert iOS SDK running and serving your first experiment. This page is the fast path; for the conceptual background read [Quickstart Overview](https://github.com/convertcom/ios-sdk/wiki/quickstart-overview) and [How Convert Works](https://github.com/convertcom/ios-sdk/wiki/how-convert-works) first.
+Get the Convert iOS SDK running and serving your first experiment. This page is the fast path; for the conceptual background read [Quickstart Overview](quickstart-overview) and [How Convert Works](how-convert-works) first.
 
 You need an SDK Key from your Convert dashboard and an Xcode project targeting iOS 15+, macOS 12+, or tvOS 15+.
 
@@ -37,7 +37,7 @@ pod 'ConvertSwiftSDK', '~> 2.0'
 
 Then run `pod install` and open the generated `.xcworkspace`. `ConvertSwiftSDK` pulls `ConvertSwiftSDKCore` transitively — you only name `ConvertSwiftSDK`.
 
-See [Installation](https://github.com/convertcom/ios-sdk/wiki/Installation) for toolchain requirements and the privacy manifest.
+See [Installation](Installation) for toolchain requirements and the privacy manifest.
 
 ## 2. Initialize once at app startup
 
@@ -148,11 +148,11 @@ await ctx.trackConversion(
 )
 ```
 
-`trackConversion` is `async` but never throws. Events are batched, persisted to disk, and flushed in the background — they survive the device going offline and an app restart. An unknown goal key logs a `[WARN]` and is silently dropped. See [Offline Behavior](https://github.com/convertcom/ios-sdk/wiki/OfflineBehavior).
+`trackConversion` is `async` but never throws. Events are batched, persisted to disk, and flushed in the background — they survive the device going offline and an app restart. An unknown goal key logs a `[WARN]` and is silently dropped. See [Offline Behavior](OfflineBehavior).
 
 ## Next steps
 
-- [Initialization](https://github.com/convertcom/ios-sdk/wiki/Initialization) — `ready()`, direct-data mode, event subscription, AppDelegate wiring
-- [Configuration Options](https://github.com/convertcom/ios-sdk/wiki/Configuration) — every `ConvertConfiguration` parameter
-- [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples) — complete Swift snippets for every method
-- [Running Experiences](https://github.com/convertcom/ios-sdk/wiki/running-experiences) — the cross-SDK guide
+- [Initialization](Initialization) — `ready()`, direct-data mode, event subscription, AppDelegate wiring
+- [Configuration Options](Configuration) — every `ConvertConfiguration` parameter
+- [Code Examples](CodeExamples) — complete Swift snippets for every method
+- [Running Experiences](running-experiences) — the cross-SDK guide

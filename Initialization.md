@@ -12,7 +12,7 @@ let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(sdkKey: "YOUR_SDK_
 
 `ConvertSwiftSDK.init(configuration:)` is non-throwing and non-blocking — it returns immediately. Config loading begins in a detached `Task`; validation and the live fetch surface through `ready()`.
 
-Every `ConvertConfiguration` field except `sdkKey` carries a JS-SDK-parity default. See [Configuration Options](https://github.com/convertcom/ios-sdk/wiki/Configuration) for the full list.
+Every `ConvertConfiguration` field except `sdkKey` carries a JS-SDK-parity default. See [Configuration Options](Configuration) for the full list.
 
 ## Awaiting readiness — `ready()`
 
@@ -81,7 +81,7 @@ let token = await sdk.on(.bucketing) { payload in
 await sdk.off(token)
 ```
 
-The `SystemEvent` cases are listed in [Return Types & Models](https://github.com/convertcom/ios-sdk/wiki/ReturnTypes) and explained in the shared [Event System](https://github.com/convertcom/ios-sdk/wiki/event-system) doc.
+The `SystemEvent` cases are listed in [Return Types & Models](ReturnTypes) and explained in the shared [Event System](event-system) doc.
 
 ## Creating a visitor context
 
@@ -112,7 +112,7 @@ let ctx = sdk.createContext(
 
 `createContext` is synchronous and non-blocking — a context can be created before `ready()` resolves (decisions will degrade until config is available). Passing an explicit `visitorId` neither reads nor writes the auto-UUID, so you can hold an anonymous context and a signed-in context in the same session.
 
-Visitor ID persistence: the auto-generated UUID is written to the Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, so it persists across app launches but never syncs to the user's other devices via iCloud Keychain. Continuity across an uninstall and reinstall is best-effort only — the Keychain item may survive on some iOS versions and backup configurations, but this is not guaranteed. See [Visitor Context](https://github.com/convertcom/ios-sdk/wiki/visitor-context).
+Visitor ID persistence: the auto-generated UUID is written to the Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, so it persists across app launches but never syncs to the user's other devices via iCloud Keychain. Continuity across an uninstall and reinstall is best-effort only — the Keychain item may survive on some iOS versions and backup configurations, but this is not guaranteed. See [Visitor Context](visitor-context).
 
 ### `attributes` vs `locationProperties`
 
@@ -123,7 +123,7 @@ They are two separate maps feeding two separate gates, and mixing them up is the
 | `attributes` | Audience rules — visitor properties (`plan`, `country`, …) | `ConvertContext.attributes` |
 | `locationProperties` | Location rules — where in your app the visitor is | `ConvertContext.locationProperties` |
 
-An experience with **no** locations configured is unrestricted and buckets regardless. An experience **with** locations matches only when the properties you supply satisfy one of those locations — so omitting `locationProperties` (or leaving it empty) means a location-targeted experience does not bucket. Both maps accept only scalar values (`String`, `Int`, `Double`, `Bool`); anything else is dropped at call time and logged at `debug`. See [Rule Evaluation & Targeting](https://github.com/convertcom/ios-sdk/wiki/rule-evaluation).
+An experience with **no** locations configured is unrestricted and buckets regardless. An experience **with** locations matches only when the properties you supply satisfy one of those locations — so omitting `locationProperties` (or leaving it empty) means a location-targeted experience does not bucket. Both maps accept only scalar values (`String`, `Int`, `Double`, `Bool`); anything else is dropped at call time and logged at `debug`. See [Rule Evaluation & Targeting](rule-evaluation).
 
 ## SwiftUI entry point pattern
 
@@ -192,6 +192,6 @@ The `handleEventsForBackgroundURLSession` forwarding is optional — it lets the
 
 ## Next steps
 
-- [Configuration Options](https://github.com/convertcom/ios-sdk/wiki/Configuration) — every `ConvertConfiguration` parameter and its default
-- [Return Types & Models](https://github.com/convertcom/ios-sdk/wiki/ReturnTypes) — what `runExperience` / `runFeature` return
-- [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples) — end-to-end Swift snippets for every method
+- [Configuration Options](Configuration) — every `ConvertConfiguration` parameter and its default
+- [Return Types & Models](ReturnTypes) — what `runExperience` / `runFeature` return
+- [Code Examples](CodeExamples) — end-to-end Swift snippets for every method

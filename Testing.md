@@ -57,7 +57,7 @@ let config = ConvertConfiguration(sdkKey: "test-key", networkTracking: false)
 let sdk = ConvertSwiftSDK(configuration: config)
 ```
 
-Bucketing, rule evaluation, and sticky persistence still work with tracking disabled — only the network side is silenced. See [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl). For a single call, use the per-call override: `await context.runExperience("key", enableTracking: false)`.
+Bucketing, rule evaluation, and sticky persistence still work with tracking disabled — only the network side is silenced. See [Tracking Control](TrackingControl). For a single call, use the per-call override: `await context.runExperience("key", enableTracking: false)`.
 
 With `init(configData:)` the SDK never makes a config network call; pair it with `networkTracking: false` for full network isolation:
 
@@ -149,6 +149,6 @@ swift test --filter ConvertSwiftSDKTests    # platform layer (simulator / macOS)
 
 ## Related pages
 
-- [Initialization](https://github.com/convertcom/ios-sdk/wiki/Initialization) — direct-data mode and `ready()`
-- [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl) — disabling tracking in tests
-- [Troubleshooting](https://github.com/convertcom/ios-sdk/wiki/troubleshooting) — diagnosing `nil` decisions
+- [Initialization](Initialization) — direct-data mode and `ready()`
+- [Tracking Control](TrackingControl) — disabling tracking in tests
+- [Troubleshooting](troubleshooting) — diagnosing `nil` decisions

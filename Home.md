@@ -41,52 +41,52 @@ The iOS SDK shares the same bucketing algorithm as the [JavaScript SDK](https://
 - **Offline-safe by design** — Events queue durably to disk and flush via a background `URLSession` with background task support; a lifecycle observer triggers persist-on-background and flush-on-foreground.
 - **Privacy-aware** — The default visitor ID is a UUID persisted in the Keychain under `ThisDeviceOnly` (no IDFA, no IDFV, no iCloud Keychain sync). An uninstall may surface a fresh visitor ID; continuity across reinstalls is best-effort only.
 - **Typed Swift models** — Decisions return Swift types (`Variation`, `Feature`) and enums (`FeatureStatus`, `LogLevel`); feature variables use `ConvertValue` with typed accessor methods.
-- **No Objective-C interop surface** — The public API is Swift-only; the SDK exposes no `@objc` bridge. Objective-C call sites wrap it in a small `@objc` Swift shim — see [Objective-C / Completion-Handler Interop](https://github.com/convertcom/ios-sdk/wiki/ObjCInterop).
+- **No Objective-C interop surface** — The public API is Swift-only; the SDK exposes no `@objc` bridge. Objective-C call sites wrap it in a small `@objc` Swift shim — see [Objective-C / Completion-Handler Interop](ObjCInterop).
 
 ## Getting Started
 
-- [How Convert Works](https://github.com/convertcom/ios-sdk/wiki/how-convert-works)
-- [Architecture Overview](https://github.com/convertcom/ios-sdk/wiki/architecture-overview)
-- [Data Model Reference](https://github.com/convertcom/ios-sdk/wiki/data-model)
-- [Quickstart Overview](https://github.com/convertcom/ios-sdk/wiki/quickstart-overview)
-- [Requirements & Constraints](https://github.com/convertcom/ios-sdk/wiki/fullstack-constraints)
+- [How Convert Works](how-convert-works)
+- [Architecture Overview](architecture-overview)
+- [Data Model Reference](data-model)
+- [Quickstart Overview](quickstart-overview)
+- [Requirements & Constraints](fullstack-constraints)
 
 ## iOS SDK
 
-- [Quickstart](https://github.com/convertcom/ios-sdk/wiki/Quickstart)
-- [Installation](https://github.com/convertcom/ios-sdk/wiki/Installation)
-- [Initialization](https://github.com/convertcom/ios-sdk/wiki/Initialization)
-- [Configuration Options](https://github.com/convertcom/ios-sdk/wiki/Configuration)
-- [Return Types & Models](https://github.com/convertcom/ios-sdk/wiki/ReturnTypes)
-- [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples)
-- [Offline Behavior](https://github.com/convertcom/ios-sdk/wiki/OfflineBehavior)
-- [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl)
-- [Apple Privacy Manifest](https://github.com/convertcom/ios-sdk/wiki/AppPrivacy)
-- [Objective-C / Completion-Handler Interop](https://github.com/convertcom/ios-sdk/wiki/ObjCInterop)
+- [Quickstart](Quickstart)
+- [Installation](Installation)
+- [Initialization](Initialization)
+- [Configuration Options](Configuration)
+- [Return Types & Models](ReturnTypes)
+- [Code Examples](CodeExamples)
+- [Offline Behavior](OfflineBehavior)
+- [Tracking Control](TrackingControl)
+- [Apple Privacy Manifest](AppPrivacy)
+- [Objective-C / Completion-Handler Interop](ObjCInterop)
 
 ## Core Concepts
 
-- [Experiences & Variations](https://github.com/convertcom/ios-sdk/wiki/experiences-and-variations)
-- [Feature Flags](https://github.com/convertcom/ios-sdk/wiki/feature-flags)
-- [Bucketing Algorithm](https://github.com/convertcom/ios-sdk/wiki/bucketing-algorithm)
-- [Rule Evaluation & Targeting](https://github.com/convertcom/ios-sdk/wiki/rule-evaluation)
-- [Segments](https://github.com/convertcom/ios-sdk/wiki/segments)
-- [Data Management](https://github.com/convertcom/ios-sdk/wiki/data-management)
-- [Event System](https://github.com/convertcom/ios-sdk/wiki/event-system)
-- [API Communication & Tracking](https://github.com/convertcom/ios-sdk/wiki/api-communication)
+- [Experiences & Variations](experiences-and-variations)
+- [Feature Flags](feature-flags)
+- [Bucketing Algorithm](bucketing-algorithm)
+- [Rule Evaluation & Targeting](rule-evaluation)
+- [Segments](segments)
+- [Data Management](data-management)
+- [Event System](event-system)
+- [API Communication & Tracking](api-communication)
 
 ## How-To Guides
 
-- [Running Experiences](https://github.com/convertcom/ios-sdk/wiki/running-experiences)
-- [Running Features](https://github.com/convertcom/ios-sdk/wiki/running-features)
-- [Tracking Conversions](https://github.com/convertcom/ios-sdk/wiki/tracking-conversions)
-- [Visitor Context & Properties](https://github.com/convertcom/ios-sdk/wiki/visitor-context)
-- [Persistent DataStore](https://github.com/convertcom/ios-sdk/wiki/persistent-datastore)
-- [QA & Preview](https://github.com/convertcom/ios-sdk/wiki/qa-and-preview)
-- [Mutually Exclusive Experiments](https://github.com/convertcom/ios-sdk/wiki/mutual-exclusion)
-- [Direct Tracking Endpoint](https://github.com/convertcom/ios-sdk/wiki/direct-tracking-endpoint)
-- [Troubleshooting](https://github.com/convertcom/ios-sdk/wiki/troubleshooting)
+- [Running Experiences](running-experiences)
+- [Running Features](running-features)
+- [Tracking Conversions](tracking-conversions)
+- [Visitor Context & Properties](visitor-context)
+- [Persistent DataStore](persistent-datastore)
+- [QA & Preview](qa-and-preview)
+- [Mutually Exclusive Experiments](mutual-exclusion)
+- [Direct Tracking Endpoint](direct-tracking-endpoint)
+- [Troubleshooting](troubleshooting)
 
 ## Contributing
 
-- [Testing](https://github.com/convertcom/ios-sdk/wiki/Testing)
+- [Testing](Testing)

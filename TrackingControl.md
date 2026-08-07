@@ -96,7 +96,7 @@ Two differences from Layers 1 and 3 are worth internalizing:
 - **It covers every experience on the context, not just the forced one.** Siblings still evaluate and render normally so the screen stays coherent — they simply record nothing.
 - **It suppresses local bus signals and state writes too.** Layers 1 and 3 keep firing `.conversion` locally and keep writing dedup marks and sticky decisions; preview does not. That is what makes a preview session leave no residue on the visitor.
 
-The target is cleared automatically whenever a `setPreview` call cannot resolve its experience or variation, so a bad link returns the context to fully normal behavior rather than stranding it in preview. See [QA & Preview](https://github.com/convertcom/ios-sdk/wiki/qa-and-preview).
+The target is cleared automatically whenever a `setPreview` call cannot resolve its experience or variation, so a bad link returns the context to fully normal behavior rather than stranding it in preview. See [QA & Preview](qa-and-preview).
 
 ## Consent scenarios
 
@@ -110,10 +110,10 @@ The target is cleared automatically whenever a `setPreview` call cannot resolve 
 
 ## Relationship to the offline queue
 
-Disabling tracking (via Layer 1 or 3) stops events from being **enqueued**. It does not flush or clear events already persisted to the on-disk queue from a previous session — those continue through the normal background delivery path. See [Offline Behavior](https://github.com/convertcom/ios-sdk/wiki/OfflineBehavior).
+Disabling tracking (via Layer 1 or 3) stops events from being **enqueued**. It does not flush or clear events already persisted to the on-disk queue from a previous session — those continue through the normal background delivery path. See [Offline Behavior](OfflineBehavior).
 
 ## Related pages
 
-- [Configuration Options](https://github.com/convertcom/ios-sdk/wiki/Configuration) — the `networkTracking` parameter on `ConvertConfiguration`
-- [App Privacy & Data Collection](https://github.com/convertcom/ios-sdk/wiki/AppPrivacy) — what data the SDK collects when tracking is on
-- [Objective-C / Completion-Handler Interop](https://github.com/convertcom/ios-sdk/wiki/ObjCInterop) — callback overloads of the async toggle API
+- [Configuration Options](Configuration) — the `networkTracking` parameter on `ConvertConfiguration`
+- [App Privacy & Data Collection](AppPrivacy) — what data the SDK collects when tracking is on
+- [Objective-C / Completion-Handler Interop](ObjCInterop) — callback overloads of the async toggle API

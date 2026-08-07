@@ -2,7 +2,7 @@
 
 The Convert iOS SDK is published on **GitHub** and distributed via **Swift Package Manager** (primary) and **CocoaPods**. It has no third-party dependencies — only Foundation, the Security framework (Keychain), and `URLSession`.
 
-**Current release: `2.0.0`.** The 1.x → 2.0 major bump carries the anchored bucketing layout (cross-SDK bucketing contract v12), which applies only to experiences created on the new contract — experiences created earlier keep the packed layout bit-for-bit, so no visitor in an already-running experiment moves when you upgrade. See [Bucketing Algorithm](https://github.com/convertcom/ios-sdk/wiki/bucketing-algorithm).
+**Current release: `2.0.0`.** The 1.x → 2.0 major bump carries the anchored bucketing layout (cross-SDK bucketing contract v12), which applies only to experiences created on the new contract — experiences created earlier keep the packed layout bit-for-bit, so no visitor in an already-running experiment moves when you upgrade. See [Bucketing Algorithm](bucketing-algorithm).
 
 ## Swift Package Manager (primary)
 
@@ -71,7 +71,7 @@ Swift Package Manager and CocoaPods distribute source-compatible Swift packages.
 
 The SDK ships an Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) inside the `ConvertSwiftSDK` target's resources. When you include `ConvertSwiftSDK`, the privacy manifest is bundled automatically — you do not need to copy any entries into your own manifest for the SDK's declared API usage.
 
-See [Apple Privacy Manifest](https://github.com/convertcom/ios-sdk/wiki/AppPrivacy) for the full declared-use details.
+See [Apple Privacy Manifest](AppPrivacy) for the full declared-use details.
 
 ## No special permissions
 
@@ -79,7 +79,7 @@ The SDK requires no `NSUsageDescription` entries and requests no runtime permiss
 
 ## Verifying the integration
 
-After adding the dependency and initializing the SDK (see [Initialization](https://github.com/convertcom/ios-sdk/wiki/Initialization)), set `logLevel: .debug` in `ConvertConfiguration` and watch the Xcode console or the unified log stream:
+After adding the dependency and initializing the SDK (see [Initialization](Initialization)), set `logLevel: .debug` in `ConvertConfiguration` and watch the Xcode console or the unified log stream:
 
 ```swift
 let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(
@@ -89,9 +89,9 @@ let sdk = ConvertSwiftSDK(configuration: ConvertConfiguration(
 try await sdk.ready()
 ```
 
-A successful integration logs the config fetch and resolves `ready()` without throwing. See [Troubleshooting](https://github.com/convertcom/ios-sdk/wiki/troubleshooting) if `runExperience` keeps returning `nil`.
+A successful integration logs the config fetch and resolves `ready()` without throwing. See [Troubleshooting](troubleshooting) if `runExperience` keeps returning `nil`.
 
 ## Next steps
 
-- [Initialization](https://github.com/convertcom/ios-sdk/wiki/Initialization) — construct the SDK instance and await config
-- [Configuration Options](https://github.com/convertcom/ios-sdk/wiki/Configuration) — every `ConvertConfiguration` parameter
+- [Initialization](Initialization) — construct the SDK instance and await config
+- [Configuration Options](Configuration) — every `ConvertConfiguration` parameter

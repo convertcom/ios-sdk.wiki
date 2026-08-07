@@ -1,6 +1,6 @@
 # Objective-C / Completion-Handler Interop
 
-The Convert iOS SDK is Swift-first and async/await-native. UIKit-style callback call sites are served by completion-handler overloads on **four** methods — `ready`, `setTrackingEnabled`, `isTrackingEnabled`, and `runExperiences`. Everything else is `async`-only and is reached from a callback site with `Task { }`. This page shows the callback forms; the Swift async forms are in [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples).
+The Convert iOS SDK is Swift-first and async/await-native. UIKit-style callback call sites are served by completion-handler overloads on **four** methods — `ready`, `setTrackingEnabled`, `isTrackingEnabled`, and `runExperiences`. Everything else is `async`-only and is reached from a callback site with `Task { }`. This page shows the callback forms; the Swift async forms are in [Code Examples](CodeExamples).
 
 **The SDK's public surface is Swift-only — it exposes no `@objc` API.** Nothing here is directly callable from a `.m` file. Objective-C call sites go through a small `@objc` Swift shim you write in your own app; the pattern is in [Calling async SDK methods from Objective-C](#calling-async-sdk-methods-from-objective-c-m-files) below. There is no Java on Apple platforms — the iOS equivalent of cross-language interop is Objective-C, covered that way.
 
@@ -204,6 +204,6 @@ Use `@objc` on the wrapper class and any method you need to call from `.m` files
 
 ## Related pages
 
-- [Code Examples](https://github.com/convertcom/ios-sdk/wiki/CodeExamples) — the full Swift async forms
-- [Return Types & Models](https://github.com/convertcom/ios-sdk/wiki/ReturnTypes) — the types referenced here
-- [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl) — the runtime tracking toggle in depth
+- [Code Examples](CodeExamples) — the full Swift async forms
+- [Return Types & Models](ReturnTypes) — the types referenced here
+- [Tracking Control](TrackingControl) — the runtime tracking toggle in depth

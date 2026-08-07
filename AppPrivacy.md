@@ -85,6 +85,6 @@ The SDK ships no consent-management UI. It does not store a consent flag, presen
 
 ## Related pages
 
-- [Tracking Control](https://github.com/convertcom/ios-sdk/wiki/TrackingControl) — the four tracking-control mechanisms in depth
-- [Visitor Context & Properties](https://github.com/convertcom/ios-sdk/wiki/visitor-context) — the shared visitor-identity concept doc
-- [Segments](https://github.com/convertcom/ios-sdk/wiki/segments) — what segments are and how they are reported
+- [Tracking Control](TrackingControl) — the four tracking-control mechanisms in depth
+- [Visitor Context & Properties](visitor-context) — the shared visitor-identity concept doc
+- [Segments](segments) — what segments are and how they are reported
