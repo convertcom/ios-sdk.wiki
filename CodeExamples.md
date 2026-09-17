@@ -163,7 +163,7 @@ if feature.status == .enabled {
 }
 ```
 
-`runFeature` is non-optional by contract — it returns `Feature.disabled(key:)` (not `nil`) when the SDK is not ready or the feature is absent. It never throws. Unlike the experience API, `runFeature` has no `enableTracking` parameter (Android parity).
+`runFeature` is non-optional by contract — it returns `Feature.disabled(key:)` (not `nil`) when the SDK is not ready or the feature is absent. It never throws. `runFeature` takes a per-call `enableTracking` and an `experienceKeys` filter, like the experience API.
 
 ## Read feature variables
 
@@ -194,7 +194,7 @@ for feature in features where feature.status == .enabled {
 }
 ```
 
-Returns one `Feature` per entry in the config, in config order. Returns `[]` when the SDK is not yet ready. No `enableTracking` parameter (Android parity).
+Returns one `Feature` per entry in the config, in config order. Returns `[]` when the SDK is not yet ready. Takes a per-call `enableTracking` and an `experienceKeys` filter.
 
 ## Track a conversion
 
