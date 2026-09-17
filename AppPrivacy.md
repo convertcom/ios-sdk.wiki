@@ -80,7 +80,7 @@ The SDK ships no consent-management UI. It does not store a consent flag, presen
 
 - **Don't initialize.** If a user has not consented, simply do not construct `ConvertSwiftSDK`. No identifier is generated, no bucketing runs, no event is sent.
 - **Disable delivery at init time (static).** Set `ConvertConfiguration(sdkKey:, networkTracking: false)`. Bucketing still resolves so your UI can decide, but no exposure or conversion event is ever sent.
-- **Disable delivery for a single experience (per-call).** Pass `enableTracking: false` to `context.runExperience(_:enableTracking:)`. Note this per-call flag governs the *experience* path only; the *feature* path (`runFeature`/`runFeatures`) takes no `enableTracking` parameter (Android parity).
+- **Disable delivery for a single decision (per-call).** Pass `enableTracking: false` to `context.runExperience(_:enableTracking:)` or `context.runFeature(_:enableTracking:experienceKeys:)`. On the feature path it suppresses the outbound exposure only. The sticky decision is still written, because sticky bucketing is a correctness invariant rather than a tracking concern.
 - **Disable delivery at runtime (mid-session).** Call `await sdk.setTrackingEnabled(false)` at any point after initialization. Re-enable with `await sdk.setTrackingEnabled(true)` (suppressed events are not replayed). This is the supported consent-withdrawal path for GDPR mid-session opt-out.
 
 ## Related pages
