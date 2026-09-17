@@ -19,7 +19,7 @@ When `networkTracking` is `false`, no events are ever enqueued for the lifetime 
 
 This flag seeds the runtime toggle (Layer 3): `await sdk.isTrackingEnabled()` returns this value until `setTrackingEnabled(_:)` changes it.
 
-## Layer 2 — Per-call `enableTracking` on experience methods
+## Layer 2 — Per-call `enableTracking`
 
 Suppress the exposure event for a single decision call:
 
@@ -27,11 +27,17 @@ Suppress the exposure event for a single decision call:
 // bucket without emitting the exposure event for this one call
 let variation = await context.runExperience("homepage-redesign", enableTracking: false)
 await context.runExperiences(enableTracking: false)
+
+// the feature methods take the same flag
+let feature = await context.runFeature("checkout-banner", enableTracking: false)
+await context.runFeatures(enableTracking: false)
 ```
 
 When `enableTracking: false`, bucketing, sticky persistence, audience rules, and the `.bucketing` event bus signal still fire — only the outbound exposure event to Convert is skipped.
 
-**This parameter exists only on `runExperience` and `runExperiences`.** The feature methods (`runFeature`, `runFeatures`) take no `enableTracking` parameter (Android SDK parity). Likewise, `trackConversion` has no per-call tracking flag (FR23). To suppress those paths selectively, use the static `networkTracking: false` or the runtime toggle.
+All four decision entry points take the flag. On the feature methods it suppresses the outbound exposure only. The sticky decision is still written and the `.bucketing` signal still fires, because sticky bucketing is a correctness invariant rather than a tracking concern.
+
+`trackConversion` has no per-call tracking flag (FR23). To suppress conversions selectively, use the static `networkTracking: false` or the runtime toggle.
 
 ## Layer 3 — Runtime toggle (`setTrackingEnabled` / `isTrackingEnabled`)
 
@@ -69,9 +75,9 @@ The `ConvertSwiftSDK` handle stays an all-`let` `Sendable final class` — the m
 
 ## How the three layers combine
 
-Layers 1 and 3 are an **AND gate** for delivery. An event is delivered only when `networkTracking == true` (Layer 1) **and** `setTrackingEnabled` is `true` (Layer 3) **and**, for experience calls, the per-call `enableTracking` is `true` (Layer 2).
+Layers 1 and 3 are an **AND gate** for delivery. An event is delivered only when `networkTracking == true` (Layer 1) **and** `setTrackingEnabled` is `true` (Layer 3) **and** the per-call `enableTracking` is `true` (Layer 2).
 
-| `networkTracking` (init) | Runtime `setTrackingEnabled` | Per-call `enableTracking` | Experience event shipped? |
+| `networkTracking` (init) | Runtime `setTrackingEnabled` | Per-call `enableTracking` | Exposure event shipped? |
 |---|---|---|---|
 | `true` | `true` (default) | `true` (default) | Yes |
 | `true` | `true` | `false` | No |
@@ -105,7 +111,7 @@ The target is cleared automatically whenever a `setPreview` call cannot resolve 
 | Consent unknown at launch | `ConvertConfiguration(sdkKey:, networkTracking: false)` — start silent; call `await sdk.setTrackingEnabled(true)` once consent resolves. |
 | Consent withdrawn mid-session | `await sdk.setTrackingEnabled(false)`. In-flight queue continues draining; new events stay silent. |
 | Do not initialize at all | If the user has not consented, simply do not construct `ConvertSwiftSDK`. No identifier is generated, no bucketing runs, no event is sent. |
-| Suppress per-feature | There is no per-call flag on `runFeature`/`runFeatures`; use `networkTracking: false` or the runtime toggle for the whole SDK. |
+| Suppress a single feature call | Keep the SDK-level toggles `true` and pass `enableTracking: false` on the specific `runFeature` call. The decision and its sticky write are unaffected. |
 | Suppress a single experience | Keep the SDK-level toggles `true` and pass `enableTracking: false` on the specific `runExperience` call. |
 
 ## Relationship to the offline queue
