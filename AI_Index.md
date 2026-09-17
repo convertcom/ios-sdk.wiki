@@ -102,7 +102,8 @@ ConvertContext
   ├── setPreview(experienceId:variationId:) async   // forces a variation; context goes zero-trace
   ├── runExperience(_:enableTracking:) async -> Variation?
   ├── runExperiences(enableTracking:) async -> [Variation]        // + completion overload
-  ├── runFeature(_:) async -> Feature / runFeatures() async -> [Feature]
+  ├── runFeature(_:enableTracking:experienceKeys:) async -> Feature
+  ├── runFeatures(enableTracking:experienceKeys:) async -> [Feature]
   ├── trackConversion(_:goalData:forceMultipleTransactions:) async
   └── setDefaultSegments(_:) async / setCustomSegments(_:) async
 PreviewParam.parse(_:) -> (experienceId: String, variationId: String)?   // convert_preview link value
