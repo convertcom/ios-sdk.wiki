@@ -54,6 +54,8 @@ public enum FeatureStatus: String, Codable, Sendable, Equatable {
 - `status == .enabled` means the feature is on for this visitor and `variables` holds the bucketed values.
 - When `status == .disabled`, `variables` is an empty dictionary and variable accessors return `nil`.
 - `runFeature` is non-optional by contract: a missing snapshot or miss returns `Feature.disabled(key:)` rather than `nil` — never throws.
+- A feature also resolves `.disabled` when the call's `experienceKeys` allow-list excluded every experience that carries it. `.disabled` therefore means "off for this visitor on this call", not "absent from the config".
+- `runFeatures` returns one entry per feature the config declares, in config order — never in the order `experienceKeys` was passed in, and never with an excluded feature omitted. Narrowing changes statuses, never the shape of the array.
 
 ```swift
 let feature = await context.runFeature("checkout-v2")

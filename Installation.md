@@ -2,7 +2,9 @@
 
 The Convert iOS SDK is published on **GitHub** and distributed via **Swift Package Manager** (primary) and **CocoaPods**. It has no third-party dependencies — only Foundation, the Security framework (Keychain), and `URLSession`.
 
-**Current release: `2.0.0`.** The 1.x → 2.0 major bump carries the anchored bucketing layout (cross-SDK bucketing contract v12), which applies only to experiences created on the new contract — experiences created earlier keep the packed layout bit-for-bit, so no visitor in an already-running experiment moves when you upgrade. See [Bucketing Algorithm](bucketing-algorithm).
+**Current release: `2.1.0`.** The 2.1 minor adds the per-call `enableTracking` and `experienceKeys` parameters to the feature entry points — both default to today's behavior, so upgrading from 2.0 needs no call-site changes. See [Tracking Control](TrackingControl).
+
+The earlier 1.x → 2.0 major bump carries the anchored bucketing layout (cross-SDK bucketing contract v12), which applies only to experiences created on the new contract — experiences created earlier keep the packed layout bit-for-bit, so no visitor in an already-running experiment moves when you upgrade. See [Bucketing Algorithm](bucketing-algorithm).
 
 ## Swift Package Manager (primary)
 

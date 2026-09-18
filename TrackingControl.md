@@ -37,7 +37,28 @@ When `enableTracking: false`, bucketing, sticky persistence, audience rules, and
 
 All four decision entry points take the flag. On the feature methods it suppresses the outbound exposure only. The sticky decision is still written and the `.bucketing` signal still fires, because sticky bucketing is a correctness invariant rather than a tracking concern.
 
+*Where* Layers 1 and 3 are applied differs between the two paths. Nothing different leaves the device; it matters only if you assert on queue contents in a test. `runExperience` / `runExperiences` fold all three layers together in `ConvertContext` before delegating, so a suppressed exposure never reaches the event sink. The feature methods fold in only the per-call flag and the context's preview state. With `networkTracking: false` — or the runtime toggle closed — and `enableTracking` left at its default, a feature's entry does reach the sink. The production `EventQueue` in `ConvertSwiftSDKCore` then drops it at its own `trackingEnabled` guard: one seam later, same outcome.
+
 `trackConversion` has no per-call tracking flag (FR23). To suppress conversions selectively, use the static `networkTracking: false` or the runtime toggle.
+
+### Narrowing a feature call with `experienceKeys`
+
+The feature methods take a second per-call parameter, which decides *which experiences are allowed to carry the feature at all*:
+
+```swift
+// only `pricing-test` may carry this feature; any other carrier is skipped outright
+let feature = await context.runFeature("checkout-banner", experienceKeys: ["pricing-test"])
+let features = await context.runFeatures(experienceKeys: ["pricing-test"])
+```
+
+`experienceKeys` is an **allow-list, not an exclude-list** — pass the keys you *do* want evaluated. It is a stronger suppression than `enableTracking: false`: an excluded carrier is skipped before any bucketing decision is taken for it, so it produces no exposure event, no sticky-decision write, and no `.bucketing` signal. `enableTracking: false` still buckets and still persists; `experienceKeys` exclusion does neither.
+
+- `nil` (the default) and `[]` both mean **no filter** — every carrier is eligible, exactly as before the parameter existed. An explicit `experienceKeys: nil` call and a call with no argument return identical results.
+- A key matching no experience in the config is inert. A list in which *no* key matches leaves every feature `.disabled`.
+- Narrowing never changes the **shape** of a `runFeatures` result. Every feature the config declares is still returned, in config order rather than the order you passed the keys in, and a feature whose only carrier you excluded comes back `.disabled` — never omitted.
+- A repeated key is de-duplicated: the carrier buckets, and enqueues, exactly once.
+
+This parameter exists only on `runFeature` / `runFeatures`. The experience methods take `enableTracking` alone — you select an experience there by passing its key.
 
 ## Layer 3 — Runtime toggle (`setTrackingEnabled` / `isTrackingEnabled`)
 
@@ -97,10 +118,11 @@ While a preview target is set on a context:
 | `trackConversion` | Everything: the per-visitor dedup mark is **not** written, neither enqueue happens, and the `.conversion` bus signal does **not** fire. |
 | `setDefaultSegments` / `setCustomSegments` | Everything: no persist, no `.segments` bus signal. |
 
-Two differences from Layers 1 and 3 are worth internalizing:
+Three differences from Layers 1 and 3 are worth internalizing:
 
 - **It covers every experience on the context, not just the forced one.** Siblings still evaluate and render normally so the screen stays coherent — they simply record nothing.
 - **It suppresses local bus signals and state writes too.** Layers 1 and 3 keep firing `.conversion` locally and keep writing dedup marks and sticky decisions; preview does not. That is what makes a preview session leave no residue on the visitor.
+- **It outranks Layer 2, so a caller cannot opt back in.** The per-call `enableTracking` is combined with the context's preview state, never substituted for it: passing `enableTracking: true` to `runFeature` / `runFeatures` / `runExperience` on a previewing context does not re-open delivery, persistence, or the bus signal. The caller's value can only narrow what is recorded, never widen it.
 
 The target is cleared automatically whenever a `setPreview` call cannot resolve its experience or variation, so a bad link returns the context to fully normal behavior rather than stranding it in preview. See [QA & Preview](qa-and-preview).
 
@@ -113,6 +135,7 @@ The target is cleared automatically whenever a `setPreview` call cannot resolve 
 | Do not initialize at all | If the user has not consented, simply do not construct `ConvertSwiftSDK`. No identifier is generated, no bucketing runs, no event is sent. |
 | Suppress a single feature call | Keep the SDK-level toggles `true` and pass `enableTracking: false` on the specific `runFeature` call. The decision and its sticky write are unaffected. |
 | Suppress a single experience | Keep the SDK-level toggles `true` and pass `enableTracking: false` on the specific `runExperience` call. |
+| Keep a feature's other carriers out of it entirely | Pass `experienceKeys:` on the `runFeature` / `runFeatures` call, listing only the experiences you want evaluated. An omitted carrier takes no decision, writes nothing, and sends nothing. |
 
 ## Relationship to the offline queue
 

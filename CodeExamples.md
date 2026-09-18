@@ -163,7 +163,20 @@ if feature.status == .enabled {
 }
 ```
 
-`runFeature` is non-optional by contract — it returns `Feature.disabled(key:)` (not `nil`) when the SDK is not ready or the feature is absent. It never throws. `runFeature` takes a per-call `enableTracking` and an `experienceKeys` filter, like the experience API.
+`runFeature` is non-optional by contract — it returns `Feature.disabled(key:)` (not `nil`) when the SDK is not ready or the feature is absent. It never throws.
+
+Both feature methods take two optional per-call parameters. `enableTracking` mirrors the experience API; `experienceKeys` has no experience-path equivalent:
+
+```swift
+// bucket the carrying experience without emitting its exposure event
+let quiet = await context.runFeature("checkout-v2", enableTracking: false)
+
+// allow-list: only `pricing-test` may carry this feature — any other carrier
+// is skipped before it buckets, so it writes nothing and sends nothing
+let narrowed = await context.runFeature("checkout-v2", experienceKeys: ["pricing-test"])
+```
+
+`experienceKeys` is an allow-list, not an exclude-list, and `nil` (the default) and `[]` both mean *no filter*. A feature whose only carrier you excluded resolves `.disabled`. See [Tracking Control](TrackingControl) for how these compose with the SDK-wide flags and with preview mode.
 
 ## Read feature variables
 
@@ -194,7 +207,13 @@ for feature in features where feature.status == .enabled {
 }
 ```
 
-Returns one `Feature` per entry in the config, in config order. Returns `[]` when the SDK is not yet ready. Takes a per-call `enableTracking` and an `experienceKeys` filter.
+Returns one `Feature` per entry in the config, in config order. Returns `[]` when the SDK is not yet ready. It takes the same `enableTracking` and `experienceKeys` parameters as `runFeature`:
+
+```swift
+// narrowing never drops an entry — every declared feature still comes back,
+// in config order, with the excluded ones `.disabled`
+let features = await context.runFeatures(enableTracking: false, experienceKeys: ["pricing-test"])
+```
 
 ## Track a conversion
 
