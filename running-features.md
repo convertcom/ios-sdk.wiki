@@ -12,6 +12,18 @@ let feature = await context.runFeature("feature-key")
 if feature.status == .enabled {
     // resolve variables…
 }
+
+// Suppress the outbound exposure and limit evaluation to specific experiences:
+let scopedFeature = await context.runFeature(
+    "feature-key",
+    enableTracking: false,
+    experienceKeys: ["checkout-test"]
+)
+
+// Note: enableTracking and experienceKeys are named Swift parameters on
+// runFeature itself, not fields of an attributes object -- iOS has none.
+// enableTracking suppresses only the outbound exposure; the in-process
+// `.bucketing` event still fires, and this surface has no typeCasting.
 ```
 
 **Parameters:**
@@ -20,7 +32,6 @@ if feature.status == .enabled {
 |-----------|------|----------|-------------|
 | featureKey | string | Yes | The feature's unique key |
 | attributes | object | No | Bucketing attributes (see [creating a user context](visitor-context) for the full attributes reference), plus: |
-| | | | `typeCasting` (boolean) -- auto-convert values to the variable's defined type (default: `true`) |
 | | | | `experienceKeys` (string[]) -- limit evaluation to specific experiences only |
 
 ## Run All Features
@@ -32,13 +43,25 @@ let features = await context.runFeatures()
 for feature in features where feature.status == .enabled {
     print("enabled:", feature.key)
 }
+
+// Suppress the outbound exposure and limit evaluation to specific experiences:
+let scoped = await context.runFeatures(
+    enableTracking: false,
+    experienceKeys: ["checkout-test"]
+)
+
+// Note: enableTracking and experienceKeys are named Swift parameters on
+// runFeatures itself, not fields of an attributes object -- iOS has none.
+// enableTracking suppresses only the outbound exposure; the in-process
+// `.bucketing` event still fires, and this surface has no typeCasting.
 ```
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| attributes | object | No | Bucketing attributes (see [creating a user context](visitor-context) for the full attributes reference), plus `typeCasting` (boolean, default: `true`) |
+| attributes | object | No | Bucketing attributes (see [creating a user context](visitor-context) for the full attributes reference), plus: |
+| | | | `experienceKeys` (string[]) -- limit evaluation to specific experiences only |
 
 **Returns:** An array of `BucketedFeature` objects.
 

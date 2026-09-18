@@ -59,6 +59,10 @@ Every context method that runs experiences or features accepts an optional attri
 | `enableTracking` | boolean | Whether to track bucketing events immediately (default: `true`) |
 | `environment` | string | Override environment for this call |
 
+See [creating a user context](visitor-context) for the full attributes reference.
+
+> iOS has no attributes object here: `runExperience` / `runExperiences` take only a named `enableTracking: Bool = true` Swift parameter, and nothing else per-call. Visitor and location properties are context state set once at `createContext` and immutable for the context's lifetime -- there is no setter to update them afterward. `experienceKeys` is feature-scoped only and is not part of this pair; see [Running Features](running-features) for it.
+
 ## BucketedVariation
 
 The object returned when a visitor is successfully bucketed into an experience variation.

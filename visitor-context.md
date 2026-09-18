@@ -38,6 +38,8 @@ let context = sdk.createContext(visitorId: "user-unique-id", attributes: ["plan"
 let variation = await context.runExperience("experience-key")
 ```
 
+> The iOS SDK has no per-call attributes object: visitor and location properties are set once at `createContext` and are immutable for the context's lifetime, with no `setAttributes` / `setLocationProperties` equivalent to update them afterward. `enableTracking` is a native Swift parameter on all four entry points, experience and feature alike -- see [Running Experiences](running-experiences) and [Running Features](running-features). `experienceKeys` is feature-scoped: it is a Swift parameter on the feature entry points only, described in [Running Features](running-features). This SDK has no `typeCasting` parameter at all.
+
 ## Visitor Properties
 
 Visitor properties are key-value pairs used in audience evaluation and segment matching. They can be set at context creation, updated later, or passed inline with any experience/feature call.
