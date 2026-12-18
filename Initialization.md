@@ -31,7 +31,7 @@ do {
 }
 ```
 
-`ready()` latches: once it resolves, subsequent calls return immediately. If a cache exists from a previous launch, `ready()` may resolve before the live fetch completes — the SDK is immediately usable offline.
+`ready()` latches: once it resolves, subsequent calls return immediately. If a cache exists from a previous launch, `ready()` may resolve before the live fetch completes — the SDK is immediately usable offline. With no cache, `ready()` waits for the live fetch. A network error or HTTP 5xx on every attempt resolves it degraded after the third attempt. See [Offline Behavior](OfflineBehavior).
 
 ### Completion-handler overload
 

@@ -29,7 +29,7 @@ This wiki mirrors the other Convert SDK wikis (JavaScript, Android, PHP), adapte
 | [Configuration Options](Configuration) | Every `ConvertConfiguration` parameter and its default, including the QA `debugToken` |
 | [Return Types & Models](ReturnTypes) | Swift models (`Variation`, `Feature`), enums (`FeatureStatus`, `GoalDataKey`, `LogLevel`), feature-variable accessors |
 | [Code Examples](CodeExamples) | Complete Swift (async/await + completion-handler) examples for every method |
-| [Offline Behavior](OfflineBehavior) | On-disk event queue, background `URLSession` delivery, network-aware flush |
+| [Offline Behavior](OfflineBehavior) | On-disk event queue, background `URLSession` delivery, network-aware flush, config-fetch retry and cached-config fallback |
 | [Tracking Control](TrackingControl) | Consent: static config flag, per-call override, and the runtime `setTrackingEnabled` toggle |
 | [App Privacy & Data Collection](AppPrivacy) | Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) + App Store privacy mapping |
 | [Objective-C Interop](ObjCInterop) | Using the SDK from Objective-C / completion-handler call sites |
